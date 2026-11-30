@@ -2,6 +2,7 @@
 (function(){
 "use strict";
 var CUR = localStorage.getItem("azad-cur") || "USD";
+var FINE_USD = "Prices shown in USD. Currency conversion on this site is indicative — availability and final terms are confirmed on enquiry. Listing visuals are illustrative unless a real photo is shown; real photos, floor plans and price lists are shared on enquiry.";
 var SKY = '<svg viewBox="0 0 120 40" class="sky" aria-hidden="true"><path d="M6 40V18h10v22M20 40V8h12v32M36 40V22h10v18M50 40V4h12v36M66 40V16h10v24M80 40V10h12v30M96 40V20h10v20M110 40V26h6v14" fill="rgba(255,255,255,.28)"/></svg>';
 
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -84,6 +85,8 @@ function bindEnquire(scope){
 function applyCurrency(){
   document.querySelectorAll("[data-cur]").forEach(function(s){ s.value = CUR; });
   document.querySelectorAll("[data-price-note]").forEach(function(n){ n.textContent = CUR === "USD" ? "" : RATE_NOTE; });
+  var fine = document.getElementById("price-fine");
+  if (fine) fine.textContent = CUR === "USD" ? FINE_USD : "Prices shown in " + CUR + ". Currency conversion on this site is indicative — availability and final terms are confirmed on enquiry. Listing visuals are illustrative unless a real photo is shown; real photos, floor plans and price lists are shared on enquiry.";
   if (window.__renderCurrent) window.__renderCurrent();
 }
 /* Currency switcher: when the visitor picks a currency, EVERY price on the
