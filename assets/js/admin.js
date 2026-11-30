@@ -173,9 +173,10 @@ $("f-price").addEventListener("input", updateCbiHint);
 $("f-photo-existing").addEventListener("change", function(){
   if (this.value){ $("f-img").value = this.value; $("f-photo-note").textContent = "Photo set to an existing site photo."; }
 });
-/* Uploaded photos are resized to the site's property-photo size (4:3, max
-   1200x900) before embedding, so every new listing shows the same tall photo
-   as the rest of the site. Centre-crop keeps the middle of the photo. */
+/* Uploaded photos are resized to the site's property-photo size (3:4, max
+   900x1200 — tall portrait) before embedding, so every new listing shows
+   the same tall photo as the rest of the site. Centre-crop keeps the
+   middle of the photo. */
 $("f-photo-file").addEventListener("change", function(){
   var file = this.files && this.files[0];
   if (!file) return;
@@ -189,11 +190,11 @@ $("f-photo-file").addEventListener("change", function(){
     img.onload = function(){
       var w = img.naturalWidth, h = img.naturalHeight;
       if (!w || !h){ $("f-photo-note").textContent = "⚠ Could not read this photo. Try another image."; return; }
-      /* centre-crop to 4:3 */
-      var cw = w, ch = Math.round(w * 3 / 4);
-      if (ch > h){ ch = h; cw = Math.round(h * 4 / 3); }
+      /* centre-crop to 3:4 (tall) */
+      var cw = w, ch = Math.round(w * 4 / 3);
+      if (ch > h){ ch = h; cw = Math.round(h * 3 / 4); }
       var sx = Math.round((w - cw) / 2), sy = Math.round((h - ch) / 2);
-      var tw = Math.min(cw, 1200), th = Math.round(tw * 3 / 4);
+      var tw = Math.min(cw, 900), th = Math.round(tw * 4 / 3);
       var canvas = document.createElement("canvas");
       canvas.width = tw; canvas.height = th;
       var ctx = canvas.getContext("2d");
@@ -202,14 +203,14 @@ $("f-photo-file").addEventListener("change", function(){
       var out = canvas.toDataURL("image/jpeg", 0.85);
       if (out.length > 400 * 1024){
         var canvas2 = document.createElement("canvas");
-        canvas2.width = 1000; canvas2.height = 750;
+        canvas2.width = 750; canvas2.height = 1000;
         var ctx2 = canvas2.getContext("2d");
-        ctx2.fillStyle = "#ffffff"; ctx2.fillRect(0, 0, 1000, 750);
-        ctx2.drawImage(canvas, 0, 0, 1000, 750);
+        ctx2.fillStyle = "#ffffff"; ctx2.fillRect(0, 0, 750, 1000);
+        ctx2.drawImage(canvas, 0, 0, 750, 1000);
         out = canvas2.toDataURL("image/jpeg", 0.7);
       }
       $("f-img").value = out;
-      $("f-photo-note").textContent = "Photo resized to 4:3 (" + tw + "×" + th + ", " + Math.round(out.length * 3 / 4 / 1024) + " KB) — same size as the site's property photos. It will travel inside listings.json when you export.";
+      $("f-photo-note").textContent = "Photo resized to 3:4 (" + tw + "×" + th + ", " + Math.round(out.length * 3 / 4 / 1024) + " KB) — same size as the site's property photos. It will travel inside listings.json when you export.";
     };
     img.onerror = function(){ $("f-photo-note").textContent = "⚠ Could not read this photo. Try another image."; };
     img.src = reader.result;
@@ -322,7 +323,7 @@ var SHAAN_CHAT = [
 {k:["add", "new listing", "create"], a:"Click '+ Add new listing' at the top. Fill in the Ref code and Property name (both required), the price in USD, then Save listing. Your change is saved in this browser straight away."},
 {k:["edit", "change", "update"], a:"Find the listing in the table and click Edit. Change anything you like, then Save listing."},
 {k:["delete", "remove"], a:"Click Delete next to the listing, then confirm. To undo a delete, use 'Reset to published' — but that throws away ALL your unpublished changes."},
-{k:["photo", "picture", "image"], a:"Three ways: pick an existing site photo from the dropdown, paste a photo path like assets/img/listings/photo.jpg, or upload from your device — uploads are automatically resized to 4:3 (max 1200x900), the same size as the site's property photos."},
+{k:["photo", "picture", "image"], a:"Three ways: pick an existing site photo from the dropdown, paste a photo path like assets/img/listings/photo.jpg, or upload from your device — uploads are automatically resized to 3:4 (max 900x1200, tall portrait), the same size as the site's property photos."},
 {k:["publish", "export", "go live", "live"], a:"Click 'Export listings.json' — a file downloads. Send it to Zenith AI and they put it live for everyone. Until then, visitors still see the old list. 'Preview on live site' shows your changes in this browser only."},
 {k:["preview"], a:"Click 'Preview on live site'. It shows your unpublished changes on the website, but only in this browser."},
 {k:["import", "load"], a:"Click 'Import file…' and choose a listings.json file to keep editing it here."},
@@ -373,21 +374,21 @@ function resizePhotoFile(file, done){
     var img = new Image();
     img.onload = function(){
       var w = img.naturalWidth, h = img.naturalHeight;
-      var tw = Math.min(1200, w), th = Math.round(tw * 3 / 4);
-      if (h < th){ th = h; tw = Math.round(th * 4 / 3); }
+      var tw = Math.min(900, w), th = Math.round(tw * 4 / 3);
+      if (h < th){ th = h; tw = Math.round(th * 3 / 4); }
       var c = document.createElement("canvas");
       c.width = tw; c.height = th;
       var ctx = c.getContext("2d");
       var sx = 0, sy = 0, sw = w, sh = h;
-      if (w / h > 4 / 3){ sw = Math.round(h * 4 / 3); sx = Math.round((w - sw) / 2); }
-      else { sh = Math.round(w * 3 / 4); sy = Math.round((h - sh) / 2); }
+      if (w / h > 3 / 4){ sw = Math.round(h * 3 / 4); sx = Math.round((w - sw) / 2); }
+      else { sh = Math.round(w * 4 / 3); sy = Math.round((h - sh) / 2); }
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
       var out = c.toDataURL("image/jpeg", 0.85);
       if (out.length * 3 / 4 > 400 * 1024){
-        c.width = 1000; c.height = 750;
-        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 1000, 750);
+        c.width = 750; c.height = 1000;
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 750, 1000);
         out = c.toDataURL("image/jpeg", 0.7);
-        tw = 1000; th = 750;
+        tw = 750; th = 1000;
       }
       done(out, tw, th);
     };
@@ -401,11 +402,130 @@ function abortShaanFlow(){
   restoreShaanQuicks();
   shaanSay("No problem — nothing was saved.");
 }
-function startShaanFlow(){
+function startShaanFlow(firstText){
   shaanDraft = { city: "Istanbul", side: "European", beds: 0, baths: 0, sqm: null, layout: "", units: null, status: "", tags: [], type: "Apartment", district: "Şişli", price: null, desc: "" };
+  /* Quick add: if Shaan pasted everything in one message (name, price,
+     district, Drive links...), pick out what we can and ask only for the
+     missing bits — so a listing can be added in one go. */
+  var picked = [];
+  if (firstText && firstText.length > 20){
+    picked = parseQuickAdd(firstText, shaanDraft);
+  }
   shaanStage = "name";
+  var missing = firstMissingShaanStage();
+  if (missing){
+    setShaanQuicks(["Cancel"]);
+    if (picked.length){
+      shaanSay("Got it — I picked up: <b>" + esc(picked.join(" · ")) + "</b>. Now I still need a few details.");
+    } else {
+      shaanSay("Great — let's add a property together, one step at a time. Tip: you can also paste everything in one message — name, price, district and the Google Drive links — and I'll pick it up.");
+    }
+    askShaanStage(missing);
+    return;
+  }
   setShaanQuicks(["Cancel"]);
   shaanSay("Great — let's add a property together, one step at a time. <b>What is the property name?</b> (e.g. Bomonti Residence). Type 'cancel' any time to stop.");
+}
+/* Pull Ref / price / district / type / beds / links out of one pasted message.
+   Returns a list of human-readable bits that were picked up. */
+function parseQuickAdd(text, d){
+  var picked = [];
+  var m;
+  m = text.match(/APH[-\s]?(\d{4,6})/i);
+  if (m){ d.ref = "APH-" + m[1]; picked.push("Ref " + d.ref); }
+  m = text.match(/\$\s?([\d,]{3,})/);
+  if (m){ var p = parseFloat(m[1].replace(/,/g, "")); if (!isNaN(p)){ d.price = p; picked.push("$" + p.toLocaleString("en-US")); } }
+  var low = text.toLowerCase();
+  DIST.forEach(function(x){ if (low.indexOf(x.toLowerCase()) >= 0 && !d._districtPicked){ d.district = x; d._districtPicked = true; picked.push(x); } });
+  TYPES.forEach(function(x){ if (low.indexOf(x.toLowerCase()) >= 0 && !d._typePicked){ d.type = x; d._typePicked = true; picked.push(x); } });
+  m = text.match(/(\d)\s*\+\s*(\d)/);
+  if (m){ d.beds = parseInt(m[1], 10); d.layout = m[1] + "+" + m[2]; picked.push(m[1] + "+" + m[2]); }
+  else {
+    m = text.match(/(\d+)\s*(bed|br)\b/i);
+    if (m){ d.beds = parseInt(m[1], 10); picked.push(m[1] + " bedrooms"); }
+  }
+  /* links: Drive file links + YouTube + direct image links */
+  var urls = text.match(/https?:\/\/[^\s"')]+/g) || [];
+  urls.forEach(function(u){
+    var did = driveId(u), vy = ytId(u);
+    if (vy){ if (!d.video){ d.video = "https://www.youtube.com/embed/" + vy; picked.push("video"); } return; }
+    if (did){
+      if (!d.img){ d.img = "https://drive.google.com/thumbnail?id=" + did + "&sz=w1200"; picked.push("photo (Drive)"); }
+      else if (!d.video){ d.video = "https://drive.google.com/file/d/" + did + "/preview"; picked.push("video (Drive)"); }
+      return;
+    }
+    if (/\.(jpg|jpeg|png|webp)(\?|$)/i.test(u) && !d.img){ d.img = u; picked.push("photo"); }
+  });
+  /* name: first line that has no price, ref, link or number-heavy content */
+  if (!d.name){
+    var lines = text.split(/\n|,/);
+    for (var i = 0; i < lines.length; i++){
+      var ln = lines[i].trim();
+      if (ln.length >= 3 && ln.length <= 80 && !/\$|APH|http|drive\.google|youtube|youtu\.be|\d\s*\+\s*\d/i.test(ln)){
+        d.name = ln; picked.push("name " + ln); break;
+      }
+    }
+  }
+  return picked;
+}
+function firstMissingShaanStage(){
+  if (!shaanDraft.name) return "name";
+  if (!shaanDraft.ref) return "ref";
+  if (!shaanDraft._typePicked) return "type";
+  if (!shaanDraft._districtPicked) return "district";
+  if (shaanDraft.price == null) return "price";
+  if (!shaanDraft.beds && !shaanDraft.layout) return "beds";
+  if (!shaanDraft.img) return "photo";
+  if (!shaanDraft.video) return "video";
+  if (!shaanDraft.desc) return "desc";
+  return "confirm";
+}
+function askShaanStage(stage){
+  shaanStage = stage;
+  if (stage === "name"){
+    setShaanQuicks(["Cancel"]);
+    shaanSay("<b>What is the property name?</b> (e.g. Bomonti Residence). Type 'cancel' any time to stop.");
+  }
+  else if (stage === "ref"){
+    shaanDraft._suggested = nextRef();
+    shaanSay("Ref code? I suggest <b>" + esc(shaanDraft._suggested) + "</b> — type <b>OK</b> to use it, or type a different Ref code.");
+  }
+  else if (stage === "type"){
+    setShaanQuicks(TYPES);
+    shaanSay("What type is it? Tap one or type it.");
+  }
+  else if (stage === "district"){
+    setShaanQuicks(["Şişli","Beşiktaş","Beyoğlu","Sarıyer","Kağıthane","Kadıköy","Ataşehir","Bakırköy"]);
+    shaanSay("Which district? Tap one or type it.");
+  }
+  else if (stage === "price"){
+    setShaanQuicks(["Skip"]);
+    shaanSay("Price in USD? Type a number (e.g. 250000), or 'skip' for Price on request.");
+  }
+  else if (stage === "beds"){
+    shaanSay("How many bedrooms? Type a number, or a layout like 2+1, or 'skip'.");
+  }
+  else if (stage === "photo"){
+    shaanSay('Photo? <button class="chat-wa" style="border:1px solid #111;background:#fff;color:#111" onclick="document.getElementById(\'chat-photo-file\').click()">Upload a photo…</button> Or paste a photo link (a Google Drive link works too — make sure the file is shared with "Anyone with the link"), or type \'skip\'.');
+  }
+  else if (stage === "video"){
+    setShaanQuicks(["Skip"]);
+    shaanSay("Video link? Paste a Google Drive or YouTube link, or type 'skip'.");
+  }
+  else if (stage === "desc"){
+    setShaanQuicks(["Skip"]);
+    shaanSay("Short description for the property card? (Or 'skip'.)");
+  }
+  else if (stage === "confirm"){
+    setShaanQuicks(["Yes, save it", "No, cancel"]);
+    var sum = "<b>" + esc(shaanDraft.ref) + " — " + esc(shaanDraft.name) + "</b><br>" +
+      "Type: " + esc(shaanDraft.type) + " · District: " + esc(shaanDraft.district) + "<br>" +
+      "Price: " + (shaanDraft.price != null ? "$" + shaanDraft.price.toLocaleString("en-US") : "Price on request") + "<br>" +
+      "Bedrooms: " + shaanDraft.beds + (shaanDraft.layout ? " (" + esc(shaanDraft.layout) + ")" : "") + "<br>" +
+      "Photo: " + (shaanDraft.img ? "yes ✓" : "no") + " · Video: " + (shaanDraft.video ? "yes ✓" : "no") + "<br>" +
+      "Save this listing?";
+    shaanSay(sum);
+  }
 }
 function shaanFlow(q){
   var s = q.trim().toLowerCase();
@@ -521,9 +641,13 @@ function shaanFlow(q){
       persist();
       renderAll();
       toast("Added " + rec.ref + ".");
+      var savedRef = rec.ref, savedName = rec.name;
       shaanStage = null; shaanDraft = null;
       restoreShaanQuicks();
-      shaanSay("Done ✓ — <b>" + esc(rec.ref) + " — " + esc(rec.name) + "</b> is added. Remember: click 'Export listings.json' and send it to Zenith AI to put it live.");
+      sendListingToPio(rec).then(function(ok){
+        if (ok) shaanSay("Done ✓ — <b>" + esc(savedRef) + " — " + esc(savedName) + "</b> is added and sent to Pio — he will put it live on the website right away. His reply will appear under Ask Zubair.");
+        else shaanSay("Done ✓ — <b>" + esc(savedRef) + " — " + esc(savedName) + "</b> is added in this browser. To put it live, click 'Export listings.json' and send it to Zenith AI.");
+      });
     } else {
       abortShaanFlow();
     }
@@ -542,7 +666,7 @@ if (chatPhotoFile){
       shaanDraft.img = out;
       shaanStage = "video";
       setShaanQuicks(["Skip"]);
-      shaanSay("Photo ready ✓ (4:3, " + tw + "×" + th + " — same size as the site's property photos). Now a video link? Paste a Google Drive or YouTube link, or type 'skip'.");
+      shaanSay("Photo ready ✓ (3:4, " + tw + "×" + th + " — same size as the site's property photos). Now a video link? Paste a Google Drive or YouTube link, or type 'skip'.");
     });
   });
 }
@@ -551,7 +675,7 @@ function shaanAnswer(q){
   var s = q.toLowerCase();
   shaanAdd("user", esc(q));
   if (shaanStage){ shaanFlow(q); return; }
-  if (/add (a )?propert|new propert|add (a )?listing|new listing/i.test(s) && s.indexOf("how") < 0){ startShaanFlow(); return; }
+  if (/add (a )?propert|new propert|add (a )?listing|new listing/i.test(s) && s.indexOf("how") < 0){ startShaanFlow(q); return; }
   setTimeout(function(){
     var hit = null;
     for (var i = 0; i < SHAAN_CHAT.length; i++){
@@ -586,6 +710,48 @@ function sendZubairDirect(text){
     }).then(function(r){ return r.ok; }).catch(function(){ return false; });
   } catch(e){ return Promise.resolve(false); }
 }
+/* New listing from Ask Shaan -> straight to Pio, so he can put it live on
+   the website right away. Photos uploaded from the device travel as base64
+   inside listings.json (too big for this message), so only a note about them
+   is sent — Pio asks for the Drive link or the export if he needs the photo. */
+function sendListingToPio(rec){
+  try {
+    var lines = ["NEW LISTING from Ask Shaan (admin panel) — please add to the live website:",
+      "Ref: " + rec.ref, "Name: " + rec.name, "Type: " + rec.type, "District: " + rec.district,
+      "Price: " + (rec.price != null ? "$" + rec.price : "Price on request"),
+      "Bedrooms: " + rec.beds + (rec.layout ? " (" + rec.layout + ")" : "")];
+    if (rec.img){
+      if (rec.img.indexOf("data:") === 0) lines.push("Photo: uploaded from device — inside the browser export (ask for the Drive link or the exported file if needed)");
+      else lines.push("Photo: " + rec.img);
+    } else lines.push("Photo: none yet");
+    lines.push("Video: " + (rec.video || "none"));
+    if (rec.desc) lines.push("Description: " + rec.desc);
+    var text = lines.join("\n");
+    if (text.length > 950) text = text.slice(0, 950);
+    return fetch(AZAD_REQ_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Azad-Key": AZAD_REQ_KEY },
+      body: JSON.stringify({ action: "send", text: text })
+    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+  } catch(e){ return Promise.resolve(false); }
+}
+/* Pio's replies: the panel checks every 30 seconds for Pio's answers to
+   Ask Zubair requests (and to new listings), and shows them right here —
+   so Shaan gets a reply without leaving the panel. */
+function pollPioReplies(){
+  if (!AZAD_REQ_URL || !AZAD_REQ_KEY || AZAD_REQ_KEY === "__AZAD_REQ_KEY__") return;
+  fetch(AZAD_REQ_URL + "?action=replies", { headers: { "X-Azad-Key": AZAD_REQ_KEY } })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(j){
+      var box = $("pio-replies");
+      if (!box || !j || !j.ok || !Array.isArray(j.replies)) return;
+      var show = j.replies.slice(0, 5);
+      box.innerHTML = show.length ? "<p class='hint' style='margin-top:14px'>Pio's replies:</p>" + show.map(function(rep){
+        return '<div class="req-item"><b>Pio — ' + esc(new Date(rep.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + '</b><br>' + esc(rep.text) + '</div>';
+      }).join("") : "";
+    }).catch(function(){});
+}
+setInterval(pollPioReplies, 30000);
 function showPane(which){
   var sp = $("shaan-pane"), zp = $("zubair-pane");
   var ts = $("tab-shaan"), tz = $("tab-zubair");
@@ -596,6 +762,7 @@ function showPane(which){
   var t = $("chat-title"), sub = $("chat-sub");
   if (t) t.textContent = which === "shaan" ? "Ask Shaan" : "Ask Zubair";
   if (sub) sub.textContent = which === "shaan" ? "Your admin panel helper" : "Request a change — Pio does it right away";
+  if (which === "zubair") pollPioReplies();
 }
 function openChat(which){
   if (shaanBox){
@@ -641,9 +808,10 @@ function renderZubairLog(){
   if (!el) return;
   var list = [];
   try { list = JSON.parse(localStorage.getItem(REQ_KEY) || "[]"); } catch(e){}
-  el.innerHTML = list.length ? "<p class='hint' style='margin-top:14px'>Your requests:</p>" + list.map(function(r){
+  el.innerHTML = (list.length ? "<p class='hint' style='margin-top:14px'>Your requests:</p>" + list.map(function(r){
     return '<div class="req-item"><b>' + esc(new Date(r.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + ' — Sent ✓</b><br>' + esc(r.text) + '</div>';
-  }).join("") : "";
+  }).join("") : "") + '<div id="pio-replies"></div>';
+  pollPioReplies();
 }
 var zubairSend = $("zubair-send");
 if (zubairSend){
