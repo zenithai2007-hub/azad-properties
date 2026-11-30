@@ -168,6 +168,18 @@ table.admin-tbl{width:100%;border-collapse:collapse;font-size:14px}
   </div>
 </div>
 <div id="toast" role="status"></div>
+<button id="chat-btn" aria-label="Ask Shaan" style="display:none">Ask Shaan</button>
+<div id="chat-box">
+<div class="chat-head"><b>Ask Shaan</b><span>Your admin panel helper</span><button id="chat-close" aria-label="Close">&times;</button></div>
+<div id="chat-log"><div class="msg bot">Hello — I am Shaan, your helper for this panel. Ask me how to add or edit a listing, add a photo, or publish your changes.</div></div>
+<div class="chat-quicks">
+<button class="chat-quick">How do I add a listing?</button>
+<button class="chat-quick">How do I add a photo?</button>
+<button class="chat-quick">How do I publish my changes?</button>
+<button class="chat-quick">How do I edit or delete?</button>
+</div>
+<form class="chat-input" id="chat-form"><input id="chat-input" type="text" placeholder="Type your question…" autocomplete="off"><button type="submit">Send</button></form>
+</div>
 <script src="assets/js/admin.js"></script>
 </body>
 </html>

@@ -43,6 +43,9 @@ function checkAuth(){
   try { ok = sessionStorage.getItem(AUTH_KEY) === "1"; } catch(e){}
   $("login-view").style.display = ok ? "none" : "";
   $("app-view").style.display = ok ? "" : "none";
+  var cb = $("chat-btn");
+  if (cb) cb.style.display = ok ? "" : "none";
+  if (!ok){ var box = $("chat-box"); if (box) box.classList.remove("open"); }
   if (ok) loadData();
 }
 $("login-form").addEventListener("submit", function(e){
@@ -312,5 +315,57 @@ $("preview-btn").addEventListener("click", function(){
 $("wa-help").addEventListener("click", function(){
   window.open("https://wa.me/" + WA_NUM + "?text=" + encodeURIComponent("Hi Azad team — I need help with the Listings Manager."), "_blank");
 });
+
+/* ---------- Ask Shaan bot: same pattern as Ask Azad on the website,
+   but answers admin-panel questions (add/edit/delete, photos, publishing). */
+var SHAAN_CHAT = [
+{k:["add", "new listing", "create"], a:"Click '+ Add new listing' at the top. Fill in the Ref code and Property name (both required), the price in USD, then Save listing. Your change is saved in this browser straight away."},
+{k:["edit", "change", "update"], a:"Find the listing in the table and click Edit. Change anything you like, then Save listing."},
+{k:["delete", "remove"], a:"Click Delete next to the listing, then confirm. To undo a delete, use 'Reset to published' — but that throws away ALL your unpublished changes."},
+{k:["photo", "picture", "image"], a:"Three ways: pick an existing site photo from the dropdown, paste a photo path like assets/img/listings/photo.jpg, or upload from your device — uploads are automatically resized to 4:3 (max 1200x900), the same size as the site's property photos."},
+{k:["publish", "export", "go live", "live"], a:"Click 'Export listings.json' — a file downloads. Send it to Zenith AI and they put it live for everyone. Until then, visitors still see the old list. 'Preview on live site' shows your changes in this browser only."},
+{k:["preview"], a:"Click 'Preview on live site'. It shows your unpublished changes on the website, but only in this browser."},
+{k:["import", "load"], a:"Click 'Import file…' and choose a listings.json file to keep editing it here."},
+{k:["reset"], a:"'Reset to published' throws away your unpublished changes and reloads the live list."},
+{k:["featured", "recommended", "home page", "homepage"], a:"'Today's Recommended Properties' on the home page is a fixed pick of 12 listings — ask Zenith AI to change which ones are featured."},
+{k:["price", "cbi", "badge", "400", "200"], a:"Price is in USD — leave it empty for 'Price on request'. $400,000 or more gets the gold Citizenship badge automatically; $200,000 or more gets the Residence badge."},
+{k:["pin", "password", "login", "log in"], a:"The PIN was shared with your team lead. If you don't have it, ask them — or message Zenith AI on WhatsApp and they will help."},
+{k:["search", "find", "filter"], a:"Use the search box to find a listing by name, district or Ref code, or filter the table by property type."},
+{k:["help", "human", "someone", "support", "talk"], a:"Of course — I will connect you with the team on WhatsApp.", handover:true},
+{k:["hello", "hi", "salam", "hey"], a:"Hello — I am Shaan, your helper for this panel. Ask me how to add or edit a listing, add a photo, or publish your changes."}
+];
+var shaanBox = $("chat-box"), shaanLog = $("chat-log");
+function shaanAdd(cls, html){ if (!shaanLog) return; shaanLog.innerHTML += '<div class="msg ' + cls + '">' + html + '</div>'; shaanLog.scrollTop = shaanLog.scrollHeight; }
+function shaanAnswer(q){
+  var s = q.toLowerCase();
+  shaanAdd("user", esc(q));
+  setTimeout(function(){
+    var hit = null;
+    for (var i = 0; i < SHAAN_CHAT.length; i++){
+      if (SHAAN_CHAT[i].k.some(function(k){ return s.indexOf(k) >= 0; })){ hit = SHAAN_CHAT[i]; break; }
+    }
+    if (hit){
+      shaanAdd("bot", esc(hit.a));
+      if (hit.handover){
+        shaanAdd("bot", 'Tap below to message the team on WhatsApp:<br><a class="chat-wa" target="_blank" rel="noopener" href="https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent("Hi Azad team — I need help with the Listings Manager.") + '">Message the team on WhatsApp →</a>');
+      }
+    } else {
+      shaanAdd("bot", 'Good question — I can help with adding or editing listings, photos, and publishing. For anything else, <a target="_blank" rel="noopener" href="https://wa.me/' + WA_NUM + '?text=' + encodeURIComponent("Hi Azad team — I need help with the Listings Manager: " + q) + '">message the team on WhatsApp</a>.');
+    }
+  }, 350);
+}
+var shaanBtn = $("chat-btn");
+if (shaanBtn && shaanBox) shaanBtn.addEventListener("click", function(){ shaanBox.classList.toggle("open"); });
+var shaanClose = $("chat-close");
+if (shaanClose && shaanBox) shaanClose.addEventListener("click", function(){ shaanBox.classList.remove("open"); });
+document.querySelectorAll(".chat-quick").forEach(function(b){ b.addEventListener("click", function(){ shaanAnswer(b.textContent.trim()); }); });
+var shaanForm = $("chat-form");
+if (shaanForm){
+  shaanForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    var inp = $("chat-input");
+    if (inp && inp.value.trim()){ shaanAnswer(inp.value.trim()); inp.value = ""; }
+  });
+}
 
 checkAuth();
