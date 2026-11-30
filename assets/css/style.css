@@ -379,7 +379,7 @@ a.card-name:hover{text-decoration:underline}
 @media(max-width:900px){.detail{grid-template-columns:1fr}}
 
 /* ---- property gallery ---- */
-.detail-img img#gal-main{width:100%;height:340px;object-fit:cover;display:block}
+.detail-img img#gal-main{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
 .gal-arrow{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.72);color:#fff;font-size:22px;line-height:1;cursor:pointer;z-index:3}
 .gal-arrow.prev{left:12px}.gal-arrow.next{right:12px}
 .gal-arrow:hover{background:#c9a227;color:#111}
