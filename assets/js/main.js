@@ -471,6 +471,31 @@ loadListings();
 updateFavCount();
 
 /* ---------- testimonials render (home page; real reviews only) ---------- */
+/* Google rating + review count live in data.js (GOOGLE_RATING /
+   GOOGLE_REVIEW_COUNT). The badge is rendered from those two numbers so a
+   new Google review only needs a data.js change — the daily reviews watch
+   (cron) does exactly that. Numbers are formatted per language: comma
+   decimal for tr/de/ru/fr, Eastern Arabic digits for fa. */
+function fmtReviewNum(n, lang){
+  var s = String(n);
+  if (lang === "fa"){
+    var map = {"0":"۰","1":"۱","2":"۲","3":"۳","4":"۴","5":"۵","6":"۶","7":"۷","8":"۸","9":"۹",".":"٫"};
+    return s.replace(/[0-9.]/g, function(c){ return map[c]; });
+  }
+  if (["tr","de","ru","fr"].indexOf(lang) >= 0) return s.replace(".", ",");
+  return s;
+}
+function renderReviewBadge(){
+  if (typeof GOOGLE_RATING === "undefined" || typeof GOOGLE_REVIEW_COUNT === "undefined") return;
+  var lang = window.__azadLang || "en";
+  var tpl = (window.__t ? window.__t("testi.badge") : "") || "{rating} ★ ({count} Google reviews)";
+  var txt = tpl.replace("{rating}", fmtReviewNum(GOOGLE_RATING, lang)).replace("{count}", fmtReviewNum(GOOGLE_REVIEW_COUNT, lang));
+  document.querySelectorAll("#reviews-badge").forEach(function(el){ el.textContent = txt; });
+  var link = document.getElementById("reviews-all-link");
+  if (link) link.textContent = "Read all " + GOOGLE_REVIEW_COUNT + " reviews on Google →";
+}
+window.__rerenderDynamic = renderReviewBadge;
+renderReviewBadge();
 var testiWrap = document.getElementById("testi-grid");
 if (testiWrap && typeof TESTIMONIALS !== "undefined"){
   testiWrap.innerHTML = TESTIMONIALS.map(function(r){
