@@ -7,11 +7,11 @@
    file on the server and redeploy (see REPORT.md). */
 
 /* ---- CHANGE THE PIN HERE (and redeploy) ----
-   Default PIN: 2012 (the year Azad Properties was established).
+   Current PIN: 8596 (set 30 Nov 2026 on Sir's order; was 2012).
    This is a simple gate for a static site, not bank-grade security:
    anyone who can read this file can see the PIN. Real protection comes
    from the Vercel deployment itself (only the team can deploy). */
-var ADMIN_PIN = "2012";
+var ADMIN_PIN = "8596";
 var LS_KEY = "azad-admin-listings";
 var AUTH_KEY = "azad-admin-auth";
 var WA_NUM = "905531633074";
