@@ -101,7 +101,7 @@ h1,h2,h3,h4{font-family:Georgia,"Times New Roman",serif;line-height:1.15;font-we
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:transform .18s ease,box-shadow .18s ease}
 .card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
-.card-img{height:158px;position:relative;background:linear-gradient(135deg,#1c1c1c 0%,#3a3a3a 55%,#0F0F0F 130%)}
+.card-img{aspect-ratio:4/3;position:relative;background:linear-gradient(135deg,#1c1c1c 0%,#3a3a3a 55%,#0F0F0F 130%)}
 .card-img.gold{background:linear-gradient(135deg,#0f0f0f,#333 60%,#0f0f0f);border-bottom:3px solid var(--gold)}
 .card-cat{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:5px 10px;border-radius:999px}
 .card-badge{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;letter-spacing:.4px}
