@@ -170,17 +170,46 @@ $("f-price").addEventListener("input", updateCbiHint);
 $("f-photo-existing").addEventListener("change", function(){
   if (this.value){ $("f-img").value = this.value; $("f-photo-note").textContent = "Photo set to an existing site photo."; }
 });
+/* Uploaded photos are resized to the site's property-photo size (4:3, max
+   1200x900) before embedding, so every new listing shows the same tall photo
+   as the rest of the site. Centre-crop keeps the middle of the photo. */
 $("f-photo-file").addEventListener("change", function(){
   var file = this.files && this.files[0];
   if (!file) return;
-  if (file.size > 400 * 1024){
-    $("f-photo-note").textContent = "⚠ This photo is " + Math.round(file.size / 1024) + " KB — large photos slow the site. Please use a smaller image (under ~300 KB) or upload it to the site's assets/img/listings/ folder and paste its path instead.";
+  if (!file.type || file.type.indexOf("image/") !== 0){
+    $("f-photo-note").textContent = "⚠ That file is not an image. Please choose a JPG or PNG photo.";
     return;
   }
   var reader = new FileReader();
   reader.onload = function(){
-    $("f-img").value = reader.result;
-    $("f-photo-note").textContent = "Photo embedded from your device (" + Math.round(file.size / 1024) + " KB). It will travel inside listings.json when you export.";
+    var img = new Image();
+    img.onload = function(){
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h){ $("f-photo-note").textContent = "⚠ Could not read this photo. Try another image."; return; }
+      /* centre-crop to 4:3 */
+      var cw = w, ch = Math.round(w * 3 / 4);
+      if (ch > h){ ch = h; cw = Math.round(h * 4 / 3); }
+      var sx = Math.round((w - cw) / 2), sy = Math.round((h - ch) / 2);
+      var tw = Math.min(cw, 1200), th = Math.round(tw * 3 / 4);
+      var canvas = document.createElement("canvas");
+      canvas.width = tw; canvas.height = th;
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, tw, th);
+      ctx.drawImage(img, sx, sy, cw, ch, 0, 0, tw, th);
+      var out = canvas.toDataURL("image/jpeg", 0.85);
+      if (out.length > 400 * 1024){
+        var canvas2 = document.createElement("canvas");
+        canvas2.width = 1000; canvas2.height = 750;
+        var ctx2 = canvas2.getContext("2d");
+        ctx2.fillStyle = "#ffffff"; ctx2.fillRect(0, 0, 1000, 750);
+        ctx2.drawImage(canvas, 0, 0, 1000, 750);
+        out = canvas2.toDataURL("image/jpeg", 0.7);
+      }
+      $("f-img").value = out;
+      $("f-photo-note").textContent = "Photo resized to 4:3 (" + tw + "×" + th + ", " + Math.round(out.length * 3 / 4 / 1024) + " KB) — same size as the site's property photos. It will travel inside listings.json when you export.";
+    };
+    img.onerror = function(){ $("f-photo-note").textContent = "⚠ Could not read this photo. Try another image."; };
+    img.src = reader.result;
   };
   reader.readAsDataURL(file);
 });
