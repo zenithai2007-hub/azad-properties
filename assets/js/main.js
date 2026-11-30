@@ -86,6 +86,17 @@ function applyCurrency(){
   document.querySelectorAll("[data-price-note]").forEach(function(n){ n.textContent = CUR === "USD" ? "" : RATE_NOTE; });
   if (window.__renderCurrent) window.__renderCurrent();
 }
+/* Currency switcher: when the visitor picks a currency, EVERY price on the
+   page must convert at once. This listener was missing, so the select changed
+   visually but prices stayed in USD. (Fixed 30 Nov 2026 — Sir reported TRY
+   still showing $.) */
+document.querySelectorAll("[data-cur]").forEach(function(s){
+  s.addEventListener("change", function(){
+    CUR = s.value || "USD";
+    try { localStorage.setItem("azad-cur", CUR); } catch(e){}
+    applyCurrency();
+  });
+});
 window.AZAD = { renderInto: renderInto, cardHtml: cardHtml, esc: esc, waLink: waLink, priceHtml: priceHtml, priceText: priceText, priceWa: priceWa };
 
 /* ---------- mobile nav ---------- */
