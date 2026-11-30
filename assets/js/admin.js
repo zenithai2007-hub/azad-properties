@@ -43,8 +43,8 @@ function checkAuth(){
   try { ok = sessionStorage.getItem(AUTH_KEY) === "1"; } catch(e){}
   $("login-view").style.display = ok ? "none" : "";
   $("app-view").style.display = ok ? "" : "none";
-  var cb = $("chat-btn");
-  if (cb) cb.style.display = ok ? "" : "none";
+  var fabs = $("chat-fabs");
+  if (fabs) fabs.style.display = ok ? "flex" : "none";
   if (!ok){ var box = $("chat-box"); if (box) box.classList.remove("open"); }
   if (ok) loadData();
 }
@@ -336,9 +336,222 @@ var SHAAN_CHAT = [
 ];
 var shaanBox = $("chat-box"), shaanLog = $("chat-log");
 function shaanAdd(cls, html){ if (!shaanLog) return; shaanLog.innerHTML += '<div class="msg ' + cls + '">' + html + '</div>'; shaanLog.scrollTop = shaanLog.scrollHeight; }
+function shaanSay(html){ setTimeout(function(){ shaanAdd("bot", html); }, 350); }
+
+/* ---------- Ask Shaan: guided "add a property" flow ----------
+   One question at a time: name → ref → type → district → price →
+   bedrooms → photo (upload or Drive link) → video (Drive/YouTube) →
+   description → confirm → saved with the same save as the form. */
+var shaanStage = null, shaanDraft = null;
+var shaanQuicksEl = document.querySelector("#shaan-pane .chat-quicks");
+var shaanQuicksHTML = shaanQuicksEl ? shaanQuicksEl.innerHTML : "";
+function bindShaanQuicks(){
+  if (!shaanQuicksEl) return;
+  shaanQuicksEl.querySelectorAll(".chat-quick").forEach(function(b){ b.addEventListener("click", function(){ shaanAnswer(b.textContent.trim()); }); });
+}
+function setShaanQuicks(labels){
+  if (!shaanQuicksEl) return;
+  shaanQuicksEl.innerHTML = labels.map(function(x){ return '<button class="chat-quick">' + esc(x) + '</button>'; }).join("");
+  bindShaanQuicks();
+}
+function restoreShaanQuicks(){
+  if (!shaanQuicksEl) return;
+  shaanQuicksEl.innerHTML = shaanQuicksHTML;
+  bindShaanQuicks();
+}
+function driveId(url){
+  var m = String(url).match(/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{10,})/);
+  return m ? m[1] : null;
+}
+function ytId(url){
+  var m = String(url).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+function resizePhotoFile(file, done){
+  var reader = new FileReader();
+  reader.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var w = img.naturalWidth, h = img.naturalHeight;
+      var tw = Math.min(1200, w), th = Math.round(tw * 3 / 4);
+      if (h < th){ th = h; tw = Math.round(th * 4 / 3); }
+      var c = document.createElement("canvas");
+      c.width = tw; c.height = th;
+      var ctx = c.getContext("2d");
+      var sx = 0, sy = 0, sw = w, sh = h;
+      if (w / h > 4 / 3){ sw = Math.round(h * 4 / 3); sx = Math.round((w - sw) / 2); }
+      else { sh = Math.round(w * 3 / 4); sy = Math.round((h - sh) / 2); }
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
+      var out = c.toDataURL("image/jpeg", 0.85);
+      if (out.length * 3 / 4 > 400 * 1024){
+        c.width = 1000; c.height = 750;
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 1000, 750);
+        out = c.toDataURL("image/jpeg", 0.7);
+        tw = 1000; th = 750;
+      }
+      done(out, tw, th);
+    };
+    img.onerror = function(){ done(null); };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+function abortShaanFlow(){
+  shaanStage = null; shaanDraft = null;
+  restoreShaanQuicks();
+  shaanSay("No problem — nothing was saved.");
+}
+function startShaanFlow(){
+  shaanDraft = { city: "Istanbul", side: "European", beds: 0, baths: 0, sqm: null, layout: "", units: null, status: "", tags: [], type: "Apartment", district: "Şişli", price: null, desc: "" };
+  shaanStage = "name";
+  setShaanQuicks(["Cancel"]);
+  shaanSay("Great — let's add a property together, one step at a time. <b>What is the property name?</b> (e.g. Bomonti Residence). Type 'cancel' any time to stop.");
+}
+function shaanFlow(q){
+  var s = q.trim().toLowerCase();
+  if (s === "cancel" || s === "stop" || s === "no, cancel"){ abortShaanFlow(); return; }
+  if (shaanStage === "name"){
+    if (!q.trim()){ shaanSay("Please type the property name first."); return; }
+    shaanDraft.name = q.trim().slice(0, 80);
+    shaanDraft._suggested = nextRef();
+    shaanStage = "ref";
+    shaanSay("Ref code? I suggest <b>" + esc(shaanDraft._suggested) + "</b> — type <b>OK</b> to use it, or type a different Ref code.");
+  }
+  else if (shaanStage === "ref"){
+    var ref = (s === "ok") ? shaanDraft._suggested : q.trim().toUpperCase();
+    if (!ref){ shaanSay("Please type a Ref code, or OK for " + esc(shaanDraft._suggested) + "."); return; }
+    if (listings.some(function(x){ return x.ref === ref; })){ shaanSay("Ref " + esc(ref) + " already exists — type a different one."); return; }
+    shaanDraft.ref = ref;
+    shaanStage = "type";
+    setShaanQuicks(TYPES);
+    shaanSay("What type is it? Tap one or type it.");
+  }
+  else if (shaanStage === "type"){
+    var t = null;
+    TYPES.forEach(function(x){ if (x.toLowerCase() === s) t = x; });
+    if (!t){ shaanSay("Please pick one of these types: " + TYPES.join(", ") + "."); return; }
+    shaanDraft.type = t;
+    shaanStage = "district";
+    setShaanQuicks(["Şişli","Beşiktaş","Beyoğlu","Sarıyer","Kağıthane","Kadıköy","Ataşehir","Bakırköy"]);
+    shaanSay("Which district? Tap one or type it.");
+  }
+  else if (shaanStage === "district"){
+    if (!q.trim()){ shaanSay("Please type the district."); return; }
+    var d = q.trim();
+    DIST.forEach(function(x){ if (x.toLowerCase() === s) d = x; });
+    shaanDraft.district = d;
+    shaanStage = "price";
+    setShaanQuicks(["Skip"]);
+    shaanSay("Price in USD? Type a number (e.g. 250000), or 'skip' for Price on request.");
+  }
+  else if (shaanStage === "price"){
+    if (s === "skip"){ shaanDraft.price = null; }
+    else {
+      var p = parseFloat(q.replace(/[$,\s]/g, ""));
+      if (isNaN(p) || p < 0){ shaanSay("That doesn't look like a price — type a number, or 'skip'."); return; }
+      shaanDraft.price = p;
+    }
+    shaanStage = "beds";
+    shaanSay("How many bedrooms? Type a number, or a layout like 2+1, or 'skip'.");
+  }
+  else if (shaanStage === "beds"){
+    if (s !== "skip"){
+      var m = q.trim().match(/^(\d+)\s*\+\s*(\d+)$/);
+      if (m){ shaanDraft.beds = parseInt(m[1], 10); shaanDraft.layout = m[1] + "+" + m[2]; }
+      else {
+        var b = parseInt(q.trim(), 10);
+        if (isNaN(b) || b < 0){ shaanSay("Type a number of bedrooms, or a layout like 2+1, or 'skip'."); return; }
+        shaanDraft.beds = b;
+      }
+    }
+    shaanStage = "photo";
+    shaanSay('Photo? <button class="chat-wa" style="border:1px solid #111;background:#fff;color:#111" onclick="document.getElementById(\'chat-photo-file\').click()">Upload a photo…</button> Or paste a photo link (a Google Drive link works too — make sure the file is shared with "Anyone with the link"), or type \'skip\'.');
+  }
+  else if (shaanStage === "photo"){
+    if (s === "skip"){ shaanStage = "video"; setShaanQuicks(["Skip"]); shaanSay("Video link? Paste a Google Drive or YouTube link, or type 'skip'."); return; }
+    var u = q.trim();
+    if (/^assets\//i.test(u)){ shaanDraft.img = u; }
+    else if (/^https?:\/\//i.test(u)){
+      var did = driveId(u);
+      shaanDraft.img = did ? ("https://drive.google.com/thumbnail?id=" + did + "&sz=w1200") : u;
+    }
+    else { shaanSay("That doesn't look like a link — upload a photo, paste a link, or type 'skip'."); return; }
+    shaanStage = "video";
+    setShaanQuicks(["Skip"]);
+    shaanSay("Photo saved ✓. Now a video link? Paste a Google Drive or YouTube link, or type 'skip'.");
+  }
+  else if (shaanStage === "video"){
+    if (s === "skip"){ shaanStage = "desc"; setShaanQuicks(["Skip"]); shaanSay("Short description for the property card? (Or 'skip'.)"); return; }
+    var v = q.trim();
+    if (!/^https?:\/\//i.test(v)){ shaanSay("Paste a Google Drive or YouTube link, or type 'skip'."); return; }
+    var vd = driveId(v), vy = ytId(v);
+    if (vd) shaanDraft.video = "https://drive.google.com/file/d/" + vd + "/preview";
+    else if (vy) shaanDraft.video = "https://www.youtube.com/embed/" + vy;
+    else { shaanSay("I can use Google Drive or YouTube links — paste one of those, or type 'skip'."); return; }
+    shaanStage = "desc";
+    setShaanQuicks(["Skip"]);
+    shaanSay("Video saved ✓. Last step — a short description for the property card? (Or 'skip'.)");
+  }
+  else if (shaanStage === "desc"){
+    if (s !== "skip") shaanDraft.desc = q.trim().slice(0, 300);
+    shaanStage = "confirm";
+    setShaanQuicks(["Yes, save it", "No, cancel"]);
+    var sum = "<b>" + esc(shaanDraft.ref) + " — " + esc(shaanDraft.name) + "</b><br>" +
+      "Type: " + esc(shaanDraft.type) + " · District: " + esc(shaanDraft.district) + "<br>" +
+      "Price: " + (shaanDraft.price != null ? "$" + shaanDraft.price.toLocaleString("en-US") : "Price on request") + "<br>" +
+      "Bedrooms: " + shaanDraft.beds + (shaanDraft.layout ? " (" + esc(shaanDraft.layout) + ")" : "") + "<br>" +
+      "Photo: " + (shaanDraft.img ? "yes ✓" : "no") + " · Video: " + (shaanDraft.video ? "yes ✓" : "no") + "<br>" +
+      "Save this listing?";
+    shaanSay(sum);
+  }
+  else if (shaanStage === "confirm"){
+    if (s === "yes, save it" || s === "yes" || s === "save"){
+      if (listings.some(function(x){ return x.ref === shaanDraft.ref; })){ shaanSay("Ref " + esc(shaanDraft.ref) + " was just taken — type a new Ref code."); shaanStage = "ref"; return; }
+      var rec = {
+        ref: shaanDraft.ref, name: shaanDraft.name, type: shaanDraft.type, city: shaanDraft.city,
+        district: shaanDraft.district, price: shaanDraft.price,
+        beds: shaanDraft.beds, baths: shaanDraft.baths, sqm: shaanDraft.sqm,
+        layout: shaanDraft.layout, units: shaanDraft.units, status: shaanDraft.status,
+        side: shaanDraft.side, desc: shaanDraft.desc, tags: shaanDraft.tags
+      };
+      if (shaanDraft.img) rec.img = shaanDraft.img;
+      if (shaanDraft.video) rec.video = shaanDraft.video;
+      listings.push(rec);
+      dirty++;
+      persist();
+      renderAll();
+      toast("Added " + rec.ref + ".");
+      shaanStage = null; shaanDraft = null;
+      restoreShaanQuicks();
+      shaanSay("Done ✓ — <b>" + esc(rec.ref) + " — " + esc(rec.name) + "</b> is added. Remember: click 'Export listings.json' and send it to Zenith AI to put it live.");
+    } else {
+      abortShaanFlow();
+    }
+  }
+}
+var chatPhotoFile = $("chat-photo-file");
+if (chatPhotoFile){
+  chatPhotoFile.addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    this.value = "";
+    if (!file) return;
+    if (shaanStage !== "photo"){ toast("Start 'Add a property' first, then upload the photo when I ask."); return; }
+    shaanAdd("user", "Photo: " + esc(file.name));
+    resizePhotoFile(file, function(out, tw, th){
+      if (!out){ shaanSay("⚠ Could not read this photo. Try another image."); return; }
+      shaanDraft.img = out;
+      shaanStage = "video";
+      setShaanQuicks(["Skip"]);
+      shaanSay("Photo ready ✓ (4:3, " + tw + "×" + th + " — same size as the site's property photos). Now a video link? Paste a Google Drive or YouTube link, or type 'skip'.");
+    });
+  });
+}
+
 function shaanAnswer(q){
   var s = q.toLowerCase();
   shaanAdd("user", esc(q));
+  if (shaanStage){ shaanFlow(q); return; }
+  if (/add (a )?propert|new propert|add (a )?listing|new listing/i.test(s) && s.indexOf("how") < 0){ startShaanFlow(); return; }
   setTimeout(function(){
     var hit = null;
     for (var i = 0; i < SHAAN_CHAT.length; i++){
@@ -354,11 +567,42 @@ function shaanAnswer(q){
     }
   }, 350);
 }
-var shaanBtn = $("chat-btn");
-if (shaanBtn && shaanBox) shaanBtn.addEventListener("click", function(){ shaanBox.classList.toggle("open"); });
+
+/* ---------- Ask Zubair: change requests straight to Zubair (Pio) ----------
+   Shaan types anything he wants changed; it goes to Zenith AI on WhatsApp
+   and Pio does it right away. Requests are also kept in this browser. */
+var ZENITH_WA = "923271516439";
+var REQ_KEY = "azad-change-requests";
+function showPane(which){
+  var sp = $("shaan-pane"), zp = $("zubair-pane");
+  var ts = $("tab-shaan"), tz = $("tab-zubair");
+  if (sp) sp.style.display = which === "shaan" ? "" : "none";
+  if (zp) zp.style.display = which === "zubair" ? "" : "none";
+  if (ts) ts.classList.toggle("active", which === "shaan");
+  if (tz) tz.classList.toggle("active", which === "zubair");
+  var t = $("chat-title"), sub = $("chat-sub");
+  if (t) t.textContent = which === "shaan" ? "Ask Shaan" : "Ask Zubair";
+  if (sub) sub.textContent = which === "shaan" ? "Your admin panel helper" : "Request a change — Pio does it right away";
+}
+function openChat(which){
+  if (shaanBox){
+    if (shaanBox.classList.contains("open") && ((which === "shaan" && $("tab-shaan").classList.contains("active")) || (which === "zubair" && $("tab-zubair").classList.contains("active")))){
+      shaanBox.classList.remove("open");
+    } else {
+      showPane(which);
+      shaanBox.classList.add("open");
+    }
+  }
+}
+var shaanBtn = $("chat-btn"), zubairBtn = $("zubair-btn");
+if (shaanBtn && shaanBox) shaanBtn.addEventListener("click", function(){ openChat("shaan"); });
+if (zubairBtn && shaanBox) zubairBtn.addEventListener("click", function(){ openChat("zubair"); });
+var tabShaan = $("tab-shaan"), tabZubair = $("tab-zubair");
+if (tabShaan) tabShaan.addEventListener("click", function(){ showPane("shaan"); });
+if (tabZubair) tabZubair.addEventListener("click", function(){ showPane("zubair"); });
 var shaanClose = $("chat-close");
 if (shaanClose && shaanBox) shaanClose.addEventListener("click", function(){ shaanBox.classList.remove("open"); });
-document.querySelectorAll(".chat-quick").forEach(function(b){ b.addEventListener("click", function(){ shaanAnswer(b.textContent.trim()); }); });
+bindShaanQuicks();
 var shaanForm = $("chat-form");
 if (shaanForm){
   shaanForm.addEventListener("submit", function(e){
@@ -367,5 +611,45 @@ if (shaanForm){
     if (inp && inp.value.trim()){ shaanAnswer(inp.value.trim()); inp.value = ""; }
   });
 }
+var ZUBAIR_TEMPLATES = {
+  "Change a price": "Please change the price of APH-_____ to $_____.",
+  "Add a video to a listing": "Please add this video to APH-_____: <paste the link here>",
+  "Change a photo": "Please change the photo of APH-_____ to this one: <paste the link here>",
+  "Fix something on the site": "Please fix this on the website: "
+};
+document.querySelectorAll("#zubair-quicks .chat-quick").forEach(function(b){
+  b.addEventListener("click", function(){
+    var t = $("zubair-text");
+    if (t){ t.value = ZUBAIR_TEMPLATES[b.textContent.trim()] || ""; t.focus(); }
+  });
+});
+function renderZubairLog(){
+  var el = $("zubair-log");
+  if (!el) return;
+  var list = [];
+  try { list = JSON.parse(localStorage.getItem(REQ_KEY) || "[]"); } catch(e){}
+  el.innerHTML = list.length ? "<p class='hint' style='margin-top:14px'>Your requests:</p>" + list.map(function(r){
+    return '<div class="req-item"><b>' + esc(new Date(r.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + ' — Sent ✓</b><br>' + esc(r.text) + '</div>';
+  }).join("") : "";
+}
+var zubairSend = $("zubair-send");
+if (zubairSend){
+  zubairSend.addEventListener("click", function(){
+    var t = $("zubair-text");
+    var text = t ? t.value.trim() : "";
+    if (!text){ toast("Type your request first."); return; }
+    var msg = "Hi Zubair (Pio) — change request from the Azad admin panel:\n\n" + text;
+    window.open("https://wa.me/" + ZENITH_WA + "?text=" + encodeURIComponent(msg), "_blank");
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem(REQ_KEY) || "[]"); } catch(e){}
+    list.unshift({ t: Date.now(), text: text });
+    list = list.slice(0, 20);
+    try { localStorage.setItem(REQ_KEY, JSON.stringify(list)); } catch(e){}
+    if (t) t.value = "";
+    renderZubairLog();
+    toast("Request sent on WhatsApp — Pio will do it right away.");
+  });
+}
+renderZubairLog();
 
 checkAuth();

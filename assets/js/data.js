@@ -117,6 +117,7 @@ const CBI_STEPS = [
    + azadproperties.com testimonials. No invented reviews. */
 const GOOGLE_RATING = "4.9";
 const GOOGLE_REVIEW_COUNT = 60;
+const GOOGLE_REVIEWS_URL = "https://www.google.com/maps/search/?api=1&query=Azad+Brothers+%C5%9Ei%C5%9Fli+Istanbul";
 const TESTIMONIALS = [
 {n:"Gunduz Mammadzada", s:5, src:"Google", t:"Working with azad brothers was always been a pleasure. Everybody is friendly and always trying to help and their service is fast. I can recommend them to everybody who want to live in Turkey, especially Istanbul. Special thanks to Yusuf and Yasin for the quickness."},
 {n:"Wazila Zahra", s:5, src:"Google", t:"I'm extremely satisfied with the services provided by Azad Brothers. Their home management team has been exceptional, ensuring everything is well taken care of. I highly recommend their services to anyone looking for reliable and professional home management solutions. They have made my life so much easier, and I am truly grateful for their support."},

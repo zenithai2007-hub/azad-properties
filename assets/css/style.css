@@ -252,6 +252,8 @@ footer{background:var(--ink);color:#C9C9C4;padding:44px 0 26px}
 
 /* ---- misc ---- */
 .pill{display:inline-block;background:#fff;border:1px solid #111;color:#111;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
+a.pill{text-decoration:none}
+a.pill:hover{border-color:#c9a227}
 .muted{color:var(--mut)}
 .small{font-size:13px}
 .mt{margin-top:18px}.mt2{margin-top:28px}.mb{margin-bottom:18px}

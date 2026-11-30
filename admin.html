@@ -53,6 +53,17 @@ table.admin-tbl{width:100%;border-collapse:collapse;font-size:14px}
 .howto p{color:#4a5568;line-height:1.6}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#0f0f0f;color:#fff;padding:12px 20px;border-radius:10px;border:1px solid #d4af37;opacity:0;pointer-events:none;transition:all .25s;z-index:9999;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.chat-fabs{position:fixed;right:22px;bottom:22px;z-index:90;display:flex;gap:10px}
+.chat-fabs #chat-btn,.chat-fabs #zubair-btn{position:static}
+#zubair-btn{background:#c9a227;color:#111;border:2px solid #111;border-radius:999px;padding:13px 22px;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.chat-tabs{display:flex;background:#f7fafc;border-bottom:1px solid #e2e8f0}
+.chat-tab{flex:1;border:0;background:none;padding:10px;font-weight:700;font-size:14px;cursor:pointer;color:#4a5568;border-bottom:3px solid transparent}
+.chat-tab.active{color:#0f0f0f;border-bottom-color:#c9a227}
+.zubair-body{padding:14px;background:#f7fafc}
+.zubair-body p{font-size:14px;line-height:1.6;color:#2d3748;margin:0 0 10px}
+.zubair-body textarea{width:100%;padding:10px;border:1px solid #cbd5e0;border-radius:10px;font-size:14px;font-family:inherit;resize:vertical}
+.req-item{font-size:13px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.5}
+.req-item b{font-size:12px;color:#4a5568}
 @media(max-width:640px){.admin-head img{height:42px}.admin-head h1{font-size:22px}}
 </style>
 </head>
@@ -168,17 +179,39 @@ table.admin-tbl{width:100%;border-collapse:collapse;font-size:14px}
   </div>
 </div>
 <div id="toast" role="status"></div>
-<button id="chat-btn" aria-label="Ask Shaan" style="display:none">Ask Shaan</button>
+<div class="chat-fabs" id="chat-fabs" style="display:none">
+<button id="chat-btn" aria-label="Ask Shaan">Ask Shaan</button>
+<button id="zubair-btn" aria-label="Ask Zubair">Ask Zubair</button>
+</div>
 <div id="chat-box">
-<div class="chat-head"><b>Ask Shaan</b><span>Your admin panel helper</span><button id="chat-close" aria-label="Close">&times;</button></div>
+<div class="chat-head"><b id="chat-title">Ask Shaan</b><span id="chat-sub">Your admin panel helper</span><button id="chat-close" aria-label="Close">&times;</button></div>
+<div class="chat-tabs"><button class="chat-tab active" id="tab-shaan" type="button">Ask Shaan</button><button class="chat-tab" id="tab-zubair" type="button">Ask Zubair</button></div>
+<div id="shaan-pane">
 <div id="chat-log"><div class="msg bot">Hello — I am Shaan, your helper for this panel. Ask me how to add or edit a listing, add a photo, or publish your changes.</div></div>
 <div class="chat-quicks">
-<button class="chat-quick">How do I add a listing?</button>
+<button class="chat-quick">Add a property</button>
 <button class="chat-quick">How do I add a photo?</button>
 <button class="chat-quick">How do I publish my changes?</button>
 <button class="chat-quick">How do I edit or delete?</button>
 </div>
 <form class="chat-input" id="chat-form"><input id="chat-input" type="text" placeholder="Type your question…" autocomplete="off"><button type="submit">Send</button></form>
+<input type="file" id="chat-photo-file" accept="image/*" hidden>
+</div>
+<div id="zubair-pane" style="display:none">
+<div class="zubair-body">
+<p>Anything you want changed on the website — a price, a photo, a video, a listing, text, anything. Type it below and send it to Zubair (Pio). We do it right away.</p>
+<div class="chat-quicks" id="zubair-quicks">
+<button class="chat-quick" type="button">Change a price</button>
+<button class="chat-quick" type="button">Add a video to a listing</button>
+<button class="chat-quick" type="button">Change a photo</button>
+<button class="chat-quick" type="button">Fix something on the site</button>
+</div>
+<textarea id="zubair-text" rows="3" placeholder="e.g. Please change the price of APH-34102 to $900,000."></textarea>
+<button class="btn" id="zubair-send" type="button" style="width:100%;margin-top:10px">Send request on WhatsApp →</button>
+<p class="hint">Requests go to Zenith AI on WhatsApp. For urgent changes, you can also message the group.</p>
+<div id="zubair-log"></div>
+</div>
+</div>
 </div>
 <script src="assets/js/admin.js"></script>
 </body>
