@@ -569,10 +569,23 @@ function shaanAnswer(q){
 }
 
 /* ---------- Ask Zubair: change requests straight to Zubair (Pio) ----------
-   Shaan types anything he wants changed; it goes to Zenith AI on WhatsApp
-   and Pio does it right away. Requests are also kept in this browser. */
+   Shaan types anything he wants changed; it goes DIRECTLY to Pio's server
+   (n10n) AND opens on WhatsApp as a backup. Pio checks the server every
+   few minutes and does the change right away. Requests are also kept in
+   this browser. */
 var ZENITH_WA = "923271516439";
 var REQ_KEY = "azad-change-requests";
+var AZAD_REQ_URL = "https://n10n.zpio.online/api/azad-requests";
+var AZAD_REQ_KEY = "e501b890a6afe2530a78d0ea0f3aa4b080bbf35624a79469"; /* scoped write-only key for the endpoint above — opens nothing else */
+function sendZubairDirect(text){
+  try {
+    return fetch(AZAD_REQ_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Azad-Key": AZAD_REQ_KEY },
+      body: JSON.stringify({ action: "send", text: text })
+    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+  } catch(e){ return Promise.resolve(false); }
+}
 function showPane(which){
   var sp = $("shaan-pane"), zp = $("zubair-pane");
   var ts = $("tab-shaan"), tz = $("tab-zubair");
@@ -639,15 +652,17 @@ if (zubairSend){
     var text = t ? t.value.trim() : "";
     if (!text){ toast("Type your request first."); return; }
     var msg = "Hi Zubair (Pio) — change request from the Azad admin panel:\n\n" + text;
-    window.open("https://wa.me/" + ZENITH_WA + "?text=" + encodeURIComponent(msg), "_blank");
-    var list = [];
-    try { list = JSON.parse(localStorage.getItem(REQ_KEY) || "[]"); } catch(e){}
-    list.unshift({ t: Date.now(), text: text });
-    list = list.slice(0, 20);
-    try { localStorage.setItem(REQ_KEY, JSON.stringify(list)); } catch(e){}
-    if (t) t.value = "";
-    renderZubairLog();
-    toast("Request sent on WhatsApp — Pio will do it right away.");
+    sendZubairDirect(text).then(function(directOk){
+      window.open("https://wa.me/" + ZENITH_WA + "?text=" + encodeURIComponent(msg), "_blank");
+      var list = [];
+      try { list = JSON.parse(localStorage.getItem(REQ_KEY) || "[]"); } catch(e){}
+      list.unshift({ t: Date.now(), text: text });
+      list = list.slice(0, 20);
+      try { localStorage.setItem(REQ_KEY, JSON.stringify(list)); } catch(e){}
+      if (t) t.value = "";
+      renderZubairLog();
+      toast(directOk ? "Sent to Pio directly ✓ — he will do it right away." : "Sent on WhatsApp — Pio will do it right away.");
+    });
   });
 }
 renderZubairLog();
