@@ -50,13 +50,23 @@ function checkAuth(){
 }
 $("login-form").addEventListener("submit", function(e){
   e.preventDefault();
+  var fails = {count: 0, lockedUntil: 0};
+  try { fails = JSON.parse(localStorage.getItem("azad-admin-pin-fails") || "null") || fails; } catch(err){}
+  if (fails.lockedUntil && Date.now() < fails.lockedUntil){
+    var mins = Math.ceil((fails.lockedUntil - Date.now()) / 60000);
+    $("pin-error").textContent = "Too many wrong tries — try again in " + mins + " minute" + (mins === 1 ? "" : "s") + ".";
+    return;
+  }
   var pin = $("pin").value.trim();
   if (pin === ADMIN_PIN){
-    try { sessionStorage.setItem(AUTH_KEY, "1"); } catch(e){}
+    try { sessionStorage.setItem(AUTH_KEY, "1"); localStorage.removeItem("azad-admin-pin-fails"); } catch(err){}
     $("pin-error").textContent = "";
     checkAuth();
   } else {
-    $("pin-error").textContent = "Wrong PIN — please try again.";
+    fails.count = (fails.count || 0) + 1;
+    if (fails.count >= 5){ fails.lockedUntil = Date.now() + 15 * 60000; fails.count = 0; }
+    try { localStorage.setItem("azad-admin-pin-fails", JSON.stringify(fails)); } catch(err){}
+    $("pin-error").textContent = fails.lockedUntil ? "Too many wrong tries — locked for 15 minutes." : "Wrong PIN — please try again.";
     $("pin").select();
   }
 });
