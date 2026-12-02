@@ -329,12 +329,15 @@ $("wa-help").addEventListener("click", function(){
 
 /* ---------- Ask Shaan bot: same pattern as Ask Azad on the website,
    but answers admin-panel questions (add/edit/delete, photos, publishing). */
+/* Order matters: this is first-substring-match, so the specific entries
+   (photo, publish) must come BEFORE the broad ones (add, edit) — otherwise
+   "add a photo" hits "add" and "publish my changes" hits "change". */
 var SHAAN_CHAT = [
-{k:["add", "new listing", "create"], a:"Click '+ Add new listing' at the top. Fill in the Ref code and Property name (both required), the price in USD, then Save listing. Your change is saved in this browser straight away."},
-{k:["edit", "change", "update"], a:"Find the listing in the table and click Edit. Change anything you like, then Save listing."},
-{k:["delete", "remove"], a:"Click Delete next to the listing, then confirm. To undo a delete, use 'Reset to published' — but that throws away ALL your unpublished changes."},
 {k:["photo", "picture", "image"], a:"Three ways: pick an existing site photo from the dropdown, paste a photo path like assets/img/listings/photo.jpg, or upload from your device — uploads are automatically resized to 3:4 (max 900x1200, tall portrait), the same size as the site's property photos."},
 {k:["publish", "export", "go live", "live"], a:"Click 'Export listings.json' — a file downloads. Send it to Zenith AI and they put it live for everyone. Until then, visitors still see the old list. 'Preview on live site' shows your changes in this browser only."},
+{k:["add a listing", "add a property", "new listing", "new property", "create"], a:"Click '+ Add new listing' at the top. Fill in the Ref code and Property name (both required), the price in USD, then Save listing. Your change is saved in this browser straight away."},
+{k:["edit", "change", "update"], a:"Find the listing in the table and click Edit. Change anything you like, then Save listing."},
+{k:["delete", "remove"], a:"Click Delete next to the listing, then confirm. To undo a delete, use 'Reset to published' — but that throws away ALL your unpublished changes."},
 {k:["preview"], a:"Click 'Preview on live site'. It shows your unpublished changes on the website, but only in this browser."},
 {k:["import", "load"], a:"Click 'Import file…' and choose a listings.json file to keep editing it here."},
 {k:["reset"], a:"'Reset to published' throws away your unpublished changes and reloads the live list."},
@@ -354,6 +357,7 @@ function shaanSay(html){ setTimeout(function(){ shaanAdd("bot", html); }, 350); 
    bedrooms → photo (upload or Drive link) → video (Drive/YouTube) →
    description → confirm → saved with the same save as the form. */
 var shaanStage = null, shaanDraft = null;
+var shaanDeleteRef = null; /* Ref code waiting for a delete confirm ("Yes, delete it") */
 var shaanQuicksEl = document.querySelector("#shaan-pane .chat-quicks");
 var shaanQuicksHTML = shaanQuicksEl ? shaanQuicksEl.innerHTML : "";
 function bindShaanQuicks(){
@@ -685,6 +689,45 @@ function shaanAnswer(q){
   var s = q.toLowerCase();
   shaanAdd("user", esc(q));
   if (shaanStage){ shaanFlow(q); return; }
+  /* Delete confirm step: "Yes, delete it" really deletes it (same as the
+     Delete button, but the confirm already happened here in the chat). */
+  if (shaanDeleteRef){
+    if (s === "yes, delete it" || s === "yes" || s === "delete it"){
+      var dref = shaanDeleteRef;
+      shaanDeleteRef = null;
+      restoreShaanQuicks();
+      var dl = listings.find(function(x){ return x.ref === dref; });
+      if (!dl){ shaanSay("That listing is already gone — nothing to delete."); return; }
+      listings = listings.filter(function(x){ return x.ref !== dref; });
+      dirty++;
+      persist();
+      renderAll();
+      toast("Deleted " + dref + ".");
+      shaanSay("Deleted ✓ — <b>" + esc(dref) + " — " + esc(dl.name) + "</b> is removed from the list. It is NOT live on the website until you export listings.json and re-deploy.");
+    } else {
+      shaanDeleteRef = null;
+      restoreShaanQuicks();
+      shaanSay("OK — nothing was deleted.");
+    }
+    return;
+  }
+  /* Delete by Ref: "delete APH-34546" actually deletes it, after a confirm.
+     "How do I delete...?" is a how-to question, so it falls through to the
+     knowledge base below instead. */
+  if (s.indexOf("how") < 0 && /\b(delete|remove)\b/.test(s)){
+    var dm = q.match(/APH[-\s]?(\d{4,6})/i);
+    if (dm){
+      var ref = "APH-" + dm[1];
+      var l = listings.find(function(x){ return x.ref === ref; });
+      if (!l){ shaanSay("I can't find <b>" + esc(ref) + "</b> in the list — check the Ref code and try again."); return; }
+      shaanDeleteRef = ref;
+      setShaanQuicks(["Yes, delete it", "No, cancel"]);
+      shaanSay("Delete <b>" + esc(ref) + " — " + esc(l.name) + "</b>? This removes it from the list.<br>Are you sure?");
+      return;
+    }
+    shaanSay("Which listing do you want to delete? Type its Ref code (e.g. APH-34500).");
+    return;
+  }
   if (/add (a )?propert|new propert|add (a )?listing|new listing/i.test(s) && s.indexOf("how") < 0){ startShaanFlow(q); return; }
   setTimeout(function(){
     var hit = null;
