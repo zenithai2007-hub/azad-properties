@@ -1,6 +1,6 @@
 {
- "updated": "2026-11-27",
- "count": 134,
+ "updated": "2026-12-04",
+ "count": 95,
  "listings": [
   {
    "ref": "APH-34102",
@@ -3508,6 +3508,47 @@
     "assets/img/listings/APH-34545-10.jpg"
    ],
    "img": "assets/img/listings/APH-34545-01.jpg"
+  },
+  {
+   "ref": "APH-34546",
+   "name": "Zen Life Konutları",
+   "type": "Apartment",
+   "city": "Istanbul",
+   "district": "Pendik",
+   "side": "Asian",
+   "price": 170000,
+   "layout": "1+1 to 5+2",
+   "beds": 1,
+   "bedsMin": 1,
+   "bedsMax": 5,
+   "baths": 2,
+   "sqm": 66,
+   "units": "89",
+   "status": "",
+   "tags": [
+    "New Development"
+   ],
+   "note": "Delivery 2027 · 2 blocks, 89 units · Outdoor pool, gym, EV charging · 5 min to Pendik metro & Marmaray · 15 min to Sabiha Gökçen Airport · 24-month installment plan",
+   "img": "assets/img/listings/APH-34546-01.jpg",
+   "photos": [
+    "assets/img/listings/APH-34546-01.jpg",
+    "assets/img/listings/APH-34546-02.jpg",
+    "assets/img/listings/APH-34546-03.jpg",
+    "assets/img/listings/APH-34546-04.jpg",
+    "assets/img/listings/APH-34546-05.jpg",
+    "assets/img/listings/APH-34546-06.jpg",
+    "assets/img/listings/APH-34546-07.jpg",
+    "assets/img/listings/APH-34546-08.jpg",
+    "assets/img/listings/APH-34546-09.jpg",
+    "assets/img/listings/APH-34546-10.jpg",
+    "assets/img/listings/APH-34546-11.jpg"
+   ],
+   "eligCit": true,
+   "eligRes": true,
+   "eligAirbnb": false,
+   "video": "https://drive.google.com/file/d/1rbWvCOqT-XHhpDeH7XyGY9mSZM2Xpk8U/preview",
+   "priceMin": 170000,
+   "priceMax": 708000
   }
  ]
 }
