@@ -45,6 +45,7 @@ const TEAM = [
 {n:"Mustafa Sayan", r:"Finance & Accounts Manager", d:"Currency conversions, transaction reconciliation, bank transfers.", photo:"assets/img/team/team-08-man-black-jacket.jpg", wa:false},
   {n:"Yusuf Durmaz", r:"Real Estate Consultant", d:"Property sales, rentals, buyer advisory, investment guidance.", photo:"assets/img/team/team-13-man-navy-sweater.jpg", wa:true},
   {n:"Osman Sacti", r:"Real Estate Consultant", d:"Property sales, buyer advisory, investment guidance.", photo:"assets/img/team/team-16-man-striped-shirt.jpg", wa:true},
+  {n:"Abbas Afzal", r:"Real Estate Consultant", d:"Property sales, rentals, buyer advisory, investment guidance.", wa:true},
 ];
 
 /* ---- Ecosystem (brief §9) ---- */
