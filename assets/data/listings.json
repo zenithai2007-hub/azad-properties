@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-07",
- "count": 101,
+ "updated": "2026-12-14",
+ "count": 102,
  "listings": [
   {
    "ref": "APH-34102",
@@ -3800,6 +3800,49 @@
    "video": null,
    "priceMin": 447000,
    "priceMax": 492000
+  },
+  {
+   "ref": "APH-34553",
+   "name": "Bakırcı Topkapı",
+   "type": "Apartment",
+   "city": "Istanbul",
+   "district": "Topkapı",
+   "side": "European",
+   "price": 652000,
+   "layout": "1+1 to 4+1",
+   "beds": 1,
+   "bedsMin": 1,
+   "bedsMax": 4,
+   "baths": 1,
+   "sqm": null,
+   "units": "264",
+   "status": "Delivered",
+   "tags": [
+    "New Development"
+   ],
+   "note": "1+1 and 2+1 (Open) sold out. 50% down payment, 12 months. 1% VAT, 2% TAPU.",
+   "img": "assets/img/listings/APH-34553-01.jpg",
+   "photos": [
+    "assets/img/listings/APH-34553-01.jpg",
+    "assets/img/listings/APH-34553-02.jpg",
+    "assets/img/listings/APH-34553-03.jpg",
+    "assets/img/listings/APH-34553-04.jpg",
+    "assets/img/listings/APH-34553-05.jpg",
+    "assets/img/listings/APH-34553-06.jpg",
+    "assets/img/listings/APH-34553-07.jpg",
+    "assets/img/listings/APH-34553-08.jpg",
+    "assets/img/listings/APH-34553-09.jpg",
+    "assets/img/listings/APH-34553-10.jpg"
+   ],
+   "desc": "Bakırcı Topkapı is a ready-delivery project by Bakırcı Yapı in Topkapı, Istanbul, with 264 apartments and 23 commercial units across 3 blocks on an 8,207 m² plot with 3,750 m² green area and a Green Square with Sakura trees. Apartment types are 1+1, 2+1, 3+1 and 4+1, all with balcony; 1+1 and 2+1 (Open) are sold out. Facilities include an indoor swimming pool, gym, spa & sauna, cinema room and children's playroom. The project is 300 m from the metrobus, 400 m from the tram and 500 m from the metro. Prices: 2+1 (Closed) $652,000–$700,000 (134.57 m²), 3+1 $782,000–$895,000 (163.81–234.31 m²), 4+1 up to $1,055,000 (197.76–206.2 m²). 50% down payment, 12 months; 1% VAT, 2% TAPU.",
+   "eligCit": false,
+   "eligRes": true,
+   "eligAirbnb": false,
+   "floors": null,
+   "land": 8207,
+   "video": null,
+   "priceMin": 652000,
+   "priceMax": 1055000
   }
  ]
 }
