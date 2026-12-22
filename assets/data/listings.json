@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-14",
- "count": 102,
+ "updated": "2026-12-22",
+ "count": 103,
  "listings": [
   {
    "ref": "APH-34102",
@@ -3843,6 +3843,50 @@
    "video": null,
    "priceMin": 652000,
    "priceMax": 1055000
+  },
+  {
+   "ref": "APH-34554",
+   "name": "Manzara Istanbul",
+   "type": "Apartment",
+   "city": "Istanbul",
+   "district": "Kağıthane",
+   "side": "European",
+   "price": 283447,
+   "layout": "1+1 to 3+1",
+   "beds": 1,
+   "bedsMin": 1,
+   "bedsMax": 3,
+   "baths": 1,
+   "sqm": 75,
+   "units": "57",
+   "status": "",
+   "tags": [
+    "New Development",
+    "Installment Plan Available"
+   ],
+   "note": "Delivery December 2027. 50% down payment + 24-month installment plan. Title deed fee 4%.",
+   "img": "assets/img/listings/APH-34554-01.jpg",
+   "photos": [
+    "assets/img/listings/APH-34554-01.jpg",
+    "assets/img/listings/APH-34554-02.jpg",
+    "assets/img/listings/APH-34554-03.jpg",
+    "assets/img/listings/APH-34554-04.jpg",
+    "assets/img/listings/APH-34554-05.jpg",
+    "assets/img/listings/APH-34554-06.jpg",
+    "assets/img/listings/APH-34554-07.jpg",
+    "assets/img/listings/APH-34554-08.jpg",
+    "assets/img/listings/APH-34554-09.jpg",
+    "assets/img/listings/APH-34554-10.jpg"
+   ],
+   "desc": "Manzara Istanbul is a new development in Hamidiye, Kağıthane, Istanbul — a single block of ground floor + 9 floors with 57 apartments on a 1,757 m² plot. Layouts are 1+1 (74.72–81.54 m², $283,447–$425,170), 2+1 (93.01–112.18 m², $368,481–$435,515) and 3+1 (130.76–142.35 m², $453,515–$651,927). Homes have underfloor heating, air conditioning, balconies and storage areas, with oven, cooktop and range hood included on delivery. Facilities include an indoor swimming pool, sauna, fitness center and children's play area, plus 2-level indoor and outdoor parking registered on the title deed. The project is 1 minute from the bus station, 5 minutes from Vadistanbul Mall and 20 minutes from the airport. Delivery December 2027; 50% down payment with a 24-month installment plan, title deed fee 4%.",
+   "eligCit": true,
+   "eligRes": true,
+   "eligAirbnb": false,
+   "floors": "Ground + 9 Floors",
+   "land": 1757,
+   "video": null,
+   "priceMin": 283447,
+   "priceMax": 651927
   }
  ]
 }
