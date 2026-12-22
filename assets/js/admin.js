@@ -6,15 +6,11 @@
    There is NO server write-back on the static site: publishing = replace the
    file on the server and redeploy (see REPORT.md). */
 
-/* ---- CHANGE THE PIN HERE (and redeploy) ----
-   Current PIN: 8596 (set 30 Nov 2026 on Sir's order; was 2012).
-   This is a simple gate for a static site, not bank-grade security:
-   anyone who can read this file can see the PIN. Real protection comes
-   from the Vercel deployment itself (only the team can deploy). */
-var ADMIN_PIN = "8596";
+/* Admin gate: PIN ka sirf hash hai, asal PIN file mein nahi (22 Dec 2026 security). */
+var ADMIN_PIN_HASH = "3e6523ea1b20998917be0012be6c8b6651acaf9c86075f305462a4ae33d5c48d";
 var LS_KEY = "azad-admin-listings";
 var AUTH_KEY = "azad-admin-auth";
-var WA_NUM = "905531633074";
+var WA_NUM = "905424176557";
 
 var DIST = ["Ataşehir","Bahçeşehir","Bakırköy","Beylikdüzü","Beyoğlu","Beşiktaş","Bomonti","Bostancı","Büyükçekmece","Erenköy","Esenyurt","Eyüp","Fatih","Florya","Güneşli","Kadıköy","Kartal","Kağıthane","Küçükçekmece","Levent","Maltepe","Maslak","Nişantaşı","Sarıyer","Sefaköy","Taksim","Topkapı","Zeytinburnu","Çekmeköy","Şişli"];
 var TYPES = ["Apartment","Building","Commercial","Hotel","Land","Office","Villa"];
@@ -37,6 +33,11 @@ function toast(msg){
   setTimeout(function(){ t.classList.remove("show"); }, 3200);
 }
 
+function sha256Hex(text){
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function(buf){
+    return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
+  });
+}
 /* ---------- auth ---------- */
 function checkAuth(){
   var ok = false;
@@ -58,7 +59,8 @@ $("login-form").addEventListener("submit", function(e){
     return;
   }
   var pin = $("pin").value.trim();
-  if (pin === ADMIN_PIN){
+  sha256Hex("azad-admin-v1:" + pin).then(function(hash){
+  if (hash === ADMIN_PIN_HASH){
     try { sessionStorage.setItem(AUTH_KEY, "1"); localStorage.removeItem("azad-admin-pin-fails"); } catch(err){}
     $("pin-error").textContent = "";
     checkAuth();
@@ -69,6 +71,7 @@ $("login-form").addEventListener("submit", function(e){
     $("pin-error").textContent = fails.lockedUntil ? "Too many wrong tries — locked for 15 minutes." : "Wrong PIN — please try again.";
     $("pin").select();
   }
+  });
 });
 $("logout-btn").addEventListener("click", function(){
   try { sessionStorage.removeItem(AUTH_KEY); } catch(e){}

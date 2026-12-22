@@ -1,0 +1,181 @@
+// /api/auth — signup, login, logout, me, forgot, reset, change-password,
+// delete-account. One function with action routing (Vercel Hobby limit).
+// Passwords are hashed by Supabase Auth (bcrypt); never stored or logged here.
+'use strict';
+const sec = require('./_lib/security');
+const srv = require('./_lib/server');
+
+const GENERIC_RESET_MSG =
+  'If an account exists for that email, a password reset link has been sent.';
+const GENERIC_LOGIN_MSG = 'Email or password is incorrect.';
+
+module.exports = async (req, res) => {
+  if (!srv.authEnabled()) return srv.sendError(res, 503, 'Accounts are not available yet.');
+  const ip = srv.clientIp(req);
+
+  try {
+    if (req.method === 'GET') {
+      const action = new URL(req.url, 'http://x').searchParams.get('action');
+      if (action === 'me') {
+        const cur = await srv.currentUser(req);
+        if (!cur) return srv.sendJson(res, 200, { ok: true, user: null });
+        return srv.sendJson(res, 200, { ok: true, user: cur.user },
+          cur.setCookies ? { 'Set-Cookie': cur.setCookies } : undefined);
+      }
+      return srv.sendError(res, 400, 'Unknown action.');
+    }
+
+    if (req.method !== 'POST') return srv.sendError(res, 405, 'Method not allowed.');
+    const body = await srv.readJsonBody(req);
+    const action = body.action;
+
+    // ------------------------------------------------------------- signup
+    if (action === 'signup') {
+      const limit = await srv.checkRateLimit(`signup:ip:${ip}`, 5, 60 * 60 * 1000);
+      if (!limit.allowed) return srv.sendError(res, 429, 'Too many attempts. Please try later.');
+      const name = sec.cleanText(body.name, 120);
+      const email = sec.cleanText(body.email, 254);
+      if (!name) return srv.sendError(res, 400, 'Please enter your name.');
+      if (!sec.isValidEmail(email)) return srv.sendError(res, 400, 'Please enter a valid email.');
+      const pwError = sec.validatePassword(body.password, email);
+      if (pwError) return srv.sendError(res, 400, pwError);
+      const leak = await sec.checkLeakedPassword(body.password);
+      if (leak.leaked) {
+        return srv.sendError(res, 400,
+          'That password appears in known data leaks. Please choose a different one.');
+      }
+      const site = process.env.SITE_URL || 'https://www.azadproperties.com';
+      const { data, error } = await srv.anonClient().auth.signUp({
+        email,
+        password: body.password,
+        options: { data: { name }, emailRedirectTo: `${site}/login.html?verified=1` },
+      });
+      if (error) {
+        // Do not reveal whether the email already exists.
+        await srv.audit(null, 'signup_failed', {}, ip);
+        return srv.sendJson(res, 200, { ok: true,
+          message: 'Please check your email to verify your account.' });
+      }
+      await srv.audit(data.user && data.user.id, 'signup', {}, ip);
+      return srv.sendJson(res, 200, { ok: true,
+        message: 'Please check your email to verify your account.' });
+    }
+
+    // -------------------------------------------------------------- login
+    if (action === 'login') {
+      const email = sec.cleanText(body.email, 254);
+      if (!sec.isValidEmail(email) || typeof body.password !== 'string') {
+        return srv.sendError(res, 400, GENERIC_LOGIN_MSG);
+      }
+      const ipLimit = await srv.checkRateLimit(`login:ip:${ip}`, 20, 15 * 60 * 1000);
+      const emailLimit = await srv.checkRateLimit(
+        `login:email:${email.toLowerCase()}`, 10, 15 * 60 * 1000);
+      if (!ipLimit.allowed || !emailLimit.allowed) {
+        await srv.audit(null, 'login_rate_limited', {}, ip);
+        return srv.sendError(res, 429, 'Too many attempts. Please wait and try again.');
+      }
+      const { data, error } = await srv.anonClient().auth.signInWithPassword({
+        email, password: body.password,
+      });
+      if (error || !data.session) {
+        await srv.audit(null, 'login_failed', {}, ip);
+        return srv.sendError(res, 401, GENERIC_LOGIN_MSG);
+      }
+      if (!data.user.email_confirmed_at) {
+        return srv.sendError(res, 403,
+          'Please verify your email first. Check your inbox for the verification link.');
+      }
+      await srv.audit(data.user.id, 'login', {}, ip);
+      return srv.sendJson(res, 200, { ok: true },
+        { 'Set-Cookie': srv.sessionCookies(data.session) });
+    }
+
+    // ------------------------------------------------------------- forgot
+    if (action === 'forgot') {
+      const limit = await srv.checkRateLimit(`forgot:ip:${ip}`, 5, 60 * 60 * 1000);
+      if (!limit.allowed) return srv.sendError(res, 429, 'Too many attempts. Please try later.');
+      const email = sec.cleanText(body.email, 254);
+      if (sec.isValidEmail(email)) {
+        const site = process.env.SITE_URL || 'https://www.azadproperties.com';
+        await srv.anonClient().auth.resetPasswordForEmail(email, {
+          redirectTo: `${site}/reset-password.html`,
+        });
+      }
+      // Same message whether or not the email exists.
+      return srv.sendJson(res, 200, { ok: true, message: GENERIC_RESET_MSG });
+    }
+
+    // -------------------------------------------------------------- reset
+    // Supabase recovery links are single-use and expire (set expiry in the
+    // Supabase dashboard, recommended 1 hour or less).
+    if (action === 'reset') {
+      if (!srv.requireCsrf(req, res)) return;
+      const accessToken = sec.cleanText(body.accessToken, 4096);
+      if (!accessToken) return srv.sendError(res, 400, 'This reset link is invalid or expired.');
+      const pwError = sec.validatePassword(body.password);
+      if (pwError) return srv.sendError(res, 400, pwError);
+      const leak = await sec.checkLeakedPassword(body.password);
+      if (leak.leaked) {
+        return srv.sendError(res, 400,
+          'That password appears in known data leaks. Please choose a different one.');
+      }
+      const client = srv.anonClient(accessToken);
+      const { data: userData, error: userError } = await client.auth.getUser(accessToken);
+      if (userError || !userData.user) {
+        return srv.sendError(res, 400, 'This reset link is invalid or expired.');
+      }
+      const { error } = await client.auth.updateUser({ password: body.password });
+      if (error) return srv.sendError(res, 400, 'This reset link is invalid or expired.');
+      // End every other session after a password reset.
+      await srv.serviceClient().auth.admin.signOut(userData.user.id, 'others')
+        .catch(() => {});
+      await srv.audit(userData.user.id, 'password_reset', {}, ip);
+      return srv.sendJson(res, 200, { ok: true,
+        message: 'Password updated. Please log in with your new password.' });
+    }
+
+    // ------------------------------------------- authenticated actions below
+    const cur = await srv.currentUser(req);
+    if (!cur) return srv.sendError(res, 401, 'Please log in first.');
+    if (!srv.requireCsrf(req, res)) return;
+    const cookies = sec.parseCookies(req.headers.cookie);
+
+    if (action === 'logout') {
+      const client = srv.anonClient(cookies[srv.ACCESS_COOKIE]);
+      await client.auth.signOut().catch(() => {});
+      await srv.audit(cur.user.id, 'logout', {}, ip);
+      return srv.sendJson(res, 200, { ok: true }, { 'Set-Cookie': srv.clearCookies() });
+    }
+
+    if (action === 'change-password') {
+      const pwError = sec.validatePassword(body.password, cur.user.email);
+      if (pwError) return srv.sendError(res, 400, pwError);
+      const leak = await sec.checkLeakedPassword(body.password);
+      if (leak.leaked) {
+        return srv.sendError(res, 400,
+          'That password appears in known data leaks. Please choose a different one.');
+      }
+      const client = srv.anonClient(cookies[srv.ACCESS_COOKIE]);
+      const { error } = await client.auth.updateUser({ password: body.password });
+      if (error) return srv.sendError(res, 400, 'Could not update the password.');
+      await srv.serviceClient().auth.admin.signOut(cur.user.id, 'others').catch(() => {});
+      await srv.audit(cur.user.id, 'password_changed', {}, ip);
+      return srv.sendJson(res, 200, { ok: true, message: 'Password updated.' });
+    }
+
+    if (action === 'delete-account') {
+      if (body.confirm !== 'DELETE') {
+        return srv.sendError(res, 400, 'Please type DELETE to confirm.');
+      }
+      const { error } = await srv.serviceClient().auth.admin.deleteUser(cur.user.id);
+      if (error) return srv.sendError(res, 400, 'Could not delete the account.');
+      await srv.audit(cur.user.id, 'account_deleted', {}, ip);
+      return srv.sendJson(res, 200, { ok: true }, { 'Set-Cookie': srv.clearCookies() });
+    }
+
+    return srv.sendError(res, 400, 'Unknown action.');
+  } catch (err) {
+    console.error('auth api error', err.message);
+    return srv.sendError(res, 500, 'Something went wrong. Please try again.');
+  }
+};

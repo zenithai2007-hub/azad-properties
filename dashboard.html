@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My account — Azad Properties Türkiye</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css"></head>
+<body>
+<header class="nav"><div class="wrap nav-in">
+<a class="brand" href="index.html"><img src="assets/img/logo.png" alt="azad® PROPERTIES Türkiye"></a>
+<nav><a href="index.html">Home</a><a href="properties.html">Buy Properties</a><a href="contact.html">Contact</a></nav>
+</div></header>
+<section class="wrap section" style="max-width:640px">
+
+<h2>My account</h2>
+<p class="lede" id="dash-hello">Loading…</p>
+<div id="dash-content" style="display:none">
+<h3>Saved properties</h3>
+<ul id="dash-saved"></ul>
+<h3 style="margin-top:24px">My enquiries</h3>
+<ul id="dash-enquiries"></ul>
+<h3 style="margin-top:24px">Settings</h3>
+<form class="form" id="profile-form">
+<div><label for="pf-name">Full name</label>
+<input id="pf-name" name="name" required maxlength="120" autocomplete="name"></div>
+<p id="profile-msg" style="display:none" role="status"></p>
+<button class="btn" type="submit">Save profile</button>
+</form>
+<form class="form" id="password-form" style="margin-top:24px">
+<div><label for="cp-password">New password</label>
+<input id="cp-password" name="password" type="password" required minlength="15" autocomplete="new-password"></div>
+<p id="password-msg" style="display:none" role="status"></p>
+<button class="btn" type="submit">Change password</button>
+</form>
+<p style="margin-top:24px"><button class="btn ghost" id="logout-btn" type="button">Log out</button></p>
+<h3 style="margin-top:32px">Delete account</h3>
+<p>Type DELETE to permanently delete your account and saved data.</p>
+<form class="form" id="delete-form">
+<div><label for="del-confirm">Confirmation</label>
+<input id="del-confirm" name="confirm" required autocomplete="off"></div>
+<p id="delete-msg" style="display:none" role="status"></p>
+<button class="btn" type="submit">Delete my account</button>
+</form>
+</div>
+
+</section>
+<script src="assets/js/auth.js"></script>
+<script>
+function li(text) { var el = document.createElement('li'); el.textContent = text; return el; }
+AzadAuth.api('/api/auth?action=me').then(function (data) {
+  if (!data.user) { window.location.href = 'login.html'; return; }
+  document.getElementById('dash-hello').textContent =
+    'Hello, ' + (data.user.name || data.user.email);
+  document.getElementById('pf-name').value = data.user.name || '';
+  document.getElementById('dash-content').style.display = 'block';
+  AzadAuth.api('/api/account?action=saved').then(function (d) {
+    var ul = document.getElementById('dash-saved');
+    (d.saved || []).forEach(function (s) { ul.appendChild(li(s.listing_ref)); });
+    if (!d.saved || !d.saved.length) ul.appendChild(li('No saved properties yet.'));
+  });
+  AzadAuth.api('/api/account?action=enquiries').then(function (d) {
+    var ul = document.getElementById('dash-enquiries');
+    (d.enquiries || []).forEach(function (e) {
+      ul.appendChild(li(new Date(e.created_at).toLocaleDateString() + ' — ' + e.message));
+    });
+    if (!d.enquiries || !d.enquiries.length) ul.appendChild(li('No enquiries yet.'));
+  });
+});
+AzadAuth.wireForm('profile-form', 'profile-msg', {
+  path: '/api/account',
+  body: function (fd) { return { action: 'update-profile', name: fd.get('name') }; }
+});
+AzadAuth.wireForm('password-form', 'password-msg', {
+  path: '/api/auth',
+  body: function (fd) { return { action: 'change-password', password: fd.get('password') }; }
+});
+AzadAuth.wireForm('delete-form', 'delete-msg', {
+  path: '/api/auth',
+  body: function (fd) { return { action: 'delete-account', confirm: fd.get('confirm') }; }
+}, function () { window.location.href = 'index.html'; });
+document.getElementById('logout-btn').addEventListener('click', function () {
+  AzadAuth.api('/api/auth', { action: 'logout' }).then(function () {
+    window.location.href = 'index.html';
+  });
+});
+</script>
+</body></html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create account — Azad Properties Türkiye</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css"></head>
+<body>
+<header class="nav"><div class="wrap nav-in">
+<a class="brand" href="index.html"><img src="assets/img/logo.png" alt="azad® PROPERTIES Türkiye"></a>
+<nav><a href="index.html">Home</a><a href="properties.html">Buy Properties</a><a href="contact.html">Contact</a></nav>
+</div></header>
+<section class="wrap section" style="max-width:640px">
+
+<h2>Create your account</h2>
+<p class="lede">Save properties and track your enquiries. We will email you a verification link.</p>
+<form class="form" id="signup-form">
+<div><label for="su-name">Full name</label>
+<input id="su-name" name="name" required autocomplete="name" maxlength="120"></div>
+<div><label for="su-email">Email</label>
+<input id="su-email" name="email" type="email" required autocomplete="email"></div>
+<div><label for="su-password">Password</label>
+<input id="su-password" name="password" type="password" required minlength="15" autocomplete="new-password">
+<p style="font-size:14px;opacity:.75">At least 15 characters. A long passphrase you can remember works best. Pasting is allowed.</p></div>
+<p id="signup-msg" style="display:none" role="status"></p>
+<button class="btn" type="submit">Create account</button>
+</form>
+<p style="margin-top:16px">Already have an account? <a href="login.html">Log in</a></p>
+
+</section>
+<script src="assets/js/auth.js"></script>
+<script>
+AzadAuth.wireForm('signup-form', 'signup-msg', {
+  path: '/api/auth',
+  body: function (fd) { return { action: 'signup', name: fd.get('name'), email: fd.get('email'), password: fd.get('password') }; }
+});
+</script>
+</body></html>

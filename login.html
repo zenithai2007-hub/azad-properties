@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in — Azad Properties Türkiye</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css"></head>
+<body>
+<header class="nav"><div class="wrap nav-in">
+<a class="brand" href="index.html"><img src="assets/img/logo.png" alt="azad® PROPERTIES Türkiye"></a>
+<nav><a href="index.html">Home</a><a href="properties.html">Buy Properties</a><a href="contact.html">Contact</a></nav>
+</div></header>
+<section class="wrap section" style="max-width:640px">
+
+<h2>Log in</h2>
+<p class="lede">Welcome back to Azad Properties.</p>
+<form class="form" id="login-form">
+<div><label for="li-email">Email</label>
+<input id="li-email" name="email" type="email" required autocomplete="email"></div>
+<div><label for="li-password">Password</label>
+<input id="li-password" name="password" type="password" required autocomplete="current-password"></div>
+<p id="login-msg" style="display:none" role="status"></p>
+<button class="btn" type="submit">Log in</button>
+</form>
+<p style="margin-top:16px"><a href="forgot-password.html">Forgot your password?</a> ·
+New here? <a href="signup.html">Create an account</a></p>
+
+</section>
+<script src="assets/js/auth.js"></script>
+<script>
+AzadAuth.wireForm('login-form', 'login-msg', {
+  path: '/api/auth',
+  body: function (fd) { return { action: 'login', email: fd.get('email'), password: fd.get('password') }; }
+}, function () { window.location.href = 'dashboard.html'; });
+if (new URLSearchParams(location.search).get('verified')) {
+  AzadAuth.showMsg(document.getElementById('login-msg'), 'Email verified. Please log in.', true);
+}
+</script>
+</body></html>

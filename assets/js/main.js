@@ -208,7 +208,7 @@ var CHAT = [
 {k:["rental guaranteed","guaranteed rent","rental"], a:"Selected properties come with guaranteed rental income. Rental Guaranteed listings start from $117,000."},
 {k:["family","spouse","children","wife"], a:"Yes. Your spouse and all legal children under 18 are included in the same citizenship application at no additional investment cost."},
 {k:["tax","tapu","title deed","fee"], a:"The Title Deed Transfer Tax (Tapu Harcı) is 4% of the declared value, typically split 2% buyer / 2% seller. Annual property tax is 0.1% to 0.2% for residential property (0.2% to 0.4% in metropolitan areas like Istanbul)."},
-{k:["start","begin","how do i"], a:"Tap the WhatsApp button or call +90 553 163 3074. Tell us your budget and what you are looking for, and we will send matching properties with a private consultation."},
+{k:["start","begin","how do i"], a:"Tap the WhatsApp button or call +90 542 417 65 57. Tell us your budget and what you are looking for, and we will send matching properties with a private consultation."},
 {k:["rent out","rent my"], a:"Yes. You retain full rental rights and can earn rental yield in foreign currency or TRY throughout the mandatory 3-year holding period."},
 {k:["combine","multiple propert"], a:"Yes. You can combine multiple properties across Turkey, provided the total appraised value meets or exceeds $400,000 USD and all applications are processed together."},
 {k:["dual"], a:"Yes. Turkish law fully recognizes dual and multiple citizenship. Please also check whether your home country permits dual citizenship."},
