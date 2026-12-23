@@ -66,11 +66,11 @@
     });
     AzadAuth.wireForm('password-form', 'password-msg', {
       path: '/api/auth',
-      body: function (fd) { return { action: 'change-password', password: fd.get('password') }; }
+      body: function (fd) { return { action: 'change-password', currentPassword: fd.get('currentPassword'), password: fd.get('password') }; }
     });
     AzadAuth.wireForm('delete-form', 'delete-msg', {
       path: '/api/auth',
-      body: function (fd) { return { action: 'delete-account', confirm: fd.get('confirm') }; }
+      body: function (fd) { return { action: 'delete-account', currentPassword: fd.get('currentPassword'), confirm: fd.get('confirm') }; }
     }, function () { window.location.href = 'index.html'; });
     document.getElementById('logout-btn').addEventListener('click', function () {
       AzadAuth.api('/api/auth', { action: 'logout' }).then(function () {

@@ -136,7 +136,7 @@ module.exports = async (req, res) => {
     }
     // Admin MFA: once MFA_ENFORCE_ADMIN=true, admin API needs an aal2
     // (TOTP-verified) session, not just a password login.
-    if (process.env.MFA_ENFORCE_ADMIN === 'true' && srv.sessionAal(req) !== 'aal2') {
+    if (process.env.MFA_ENFORCE_ADMIN === 'true' && cur.aal !== 'aal2') {
       await srv.audit(cur.user.id, 'admin_mfa_required', {}, ip);
       return srv.sendError(res, 403, 'Admin two-factor verification is required.');
     }

@@ -9,6 +9,28 @@ const GENERIC_RESET_MSG =
   'If an account exists for that email, a password reset link has been sent.';
 const GENERIC_LOGIN_MSG = 'Email or password is incorrect.';
 
+// Re-authentication for sensitive actions: a stolen session cookie alone
+// must not be enough to change the password (permanent takeover) or delete
+// the account. The current password is verified with Supabase, rate
+// limited per user, and the throwaway session it creates is revoked.
+async function verifyCurrentPassword(cur, body, ip) {
+  if (typeof body.currentPassword !== 'string' || !body.currentPassword) return false;
+  const limit = await srv.checkRateLimit(`reauth:user:${cur.user.id}`, 5, 15 * 60 * 1000);
+  if (!limit.allowed) return false;
+  const { data, error } = await srv.anonClient().auth.signInWithPassword({
+    email: cur.user.email, password: body.currentPassword,
+  });
+  if (error || !data.user || data.user.id !== cur.user.id) {
+    await srv.audit(cur.user.id, 'reauth_failed', {}, ip);
+    return false;
+  }
+  if (data.session) {
+    await srv.anonClient(data.session.access_token).auth
+      .signOut({ scope: 'local' }).catch(() => {});
+  }
+  return true;
+}
+
 module.exports = async (req, res) => {
   if (!srv.authEnabled()) return srv.sendError(res, 503, 'Accounts are not available yet.');
   const ip = srv.clientIp(req);
@@ -164,6 +186,12 @@ module.exports = async (req, res) => {
     }
 
     if (action === 'change-password') {
+      if (!(await verifyCurrentPassword(cur, body, ip))) {
+        return srv.sendError(res, 401, 'Please enter your current password correctly.');
+      }
+      if (body.password === body.currentPassword) {
+        return srv.sendError(res, 400, 'New password must be different from the current one.');
+      }
       const pwError = sec.validatePassword(body.password, cur.user.email);
       if (pwError) return srv.sendError(res, 400, pwError);
       const leak = await sec.checkLeakedPassword(body.password);
@@ -186,6 +214,9 @@ module.exports = async (req, res) => {
     if (action === 'delete-account') {
       if (body.confirm !== 'DELETE') {
         return srv.sendError(res, 400, 'Please type DELETE to confirm.');
+      }
+      if (!(await verifyCurrentPassword(cur, body, ip))) {
+        return srv.sendError(res, 401, 'Please enter your current password correctly.');
       }
       const { error } = await srv.serviceClient().auth.admin.deleteUser(cur.user.id);
       if (error) return srv.sendError(res, 400, 'Could not delete the account.');

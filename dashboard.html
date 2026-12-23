@@ -26,6 +26,8 @@
 <button class="btn" type="submit">Save profile</button>
 </form>
 <form class="form" id="password-form" style="margin-top:24px">
+<div><label for="cp-current">Current password</label>
+<input id="cp-current" name="currentPassword" type="password" required autocomplete="current-password"></div>
 <div><label for="cp-password">New password</label>
 <input id="cp-password" name="password" type="password" required minlength="15" autocomplete="new-password"></div>
 <p id="password-msg" style="display:none" role="status"></p>
@@ -33,8 +35,10 @@
 </form>
 <p style="margin-top:24px"><button class="btn ghost" id="logout-btn" type="button">Log out</button></p>
 <h3 style="margin-top:32px">Delete account</h3>
-<p>Type DELETE to permanently delete your account and saved data.</p>
+<p>Enter your current password and type DELETE to permanently delete your account and saved data.</p>
 <form class="form" id="delete-form">
+<div><label for="del-password">Current password</label>
+<input id="del-password" name="currentPassword" type="password" required autocomplete="current-password"></div>
 <div><label for="del-confirm">Confirmation</label>
 <input id="del-confirm" name="confirm" required autocomplete="off"></div>
 <p id="delete-msg" style="display:none" role="status"></p>

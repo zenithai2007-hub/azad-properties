@@ -132,12 +132,15 @@ function requireSameOrigin(req, res) {
   return true;
 }
 
-// Assurance level from the (already Supabase-verified) access token.
-function sessionAal(req) {
+// Assurance level claim from an access token. SECURITY: this only decodes
+// the JWT — it does NOT verify the signature. Callers must only pass a
+// token Supabase has just validated (getUser) or freshly issued
+// (refreshSession). Decoding the raw request cookie here would let a
+// crafted/expired cookie claim aal2 and bypass admin MFA.
+function tokenAal(token) {
   try {
-    const token = sec.parseCookies(req.headers.cookie)[ACCESS_COOKIE];
     const payload = JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString('utf8'));
-    return payload.aal || 'aal1';
+    return payload.aal === 'aal2' ? 'aal2' : 'aal1';
   } catch (_) { return 'aal1'; }
 }
 
@@ -181,16 +184,21 @@ async function currentUser(req) {
   const svc = serviceClient();
   let user = null;
   let setCookies = null;
+  let aal = 'aal1';
 
   if (access) {
     const { data } = await svc.auth.getUser(access);
     user = data && data.user ? data.user : null;
+    // Token validated by Supabase above, so its aal claim can be trusted.
+    if (user) aal = tokenAal(access);
   }
   if (!user && refresh) {
     const { data, error } = await anonClient().auth.refreshSession({ refresh_token: refresh });
     if (!error && data.session) {
       user = data.user;
       setCookies = sessionCookies(data.session);
+      // Freshly issued by Supabase; never trust the old request cookie.
+      aal = tokenAal(data.session.access_token);
     }
   }
   if (!user) return null;
@@ -213,6 +221,7 @@ async function currentUser(req) {
       name: profile ? profile.name : '',
       role: profile ? profile.role : 'user',
     },
+    aal,
     setCookies,
   };
 }
@@ -262,6 +271,6 @@ module.exports = {
   ACCESS_COOKIE, REFRESH_COOKIE, CSRF_COOKIE,
   authEnabled, cookieSecret, anonClient, serviceClient,
   sendJson, sendError, readJsonBody, clientIp,
-  requireCsrf, requireSameOrigin, sessionAal, sessionCookies, clearCookies,
+  requireCsrf, requireSameOrigin, tokenAal, sessionCookies, clearCookies,
   currentUser, checkRateLimit, audit,
 };
