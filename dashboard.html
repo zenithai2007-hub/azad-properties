@@ -44,43 +44,5 @@
 
 </section>
 <script src="assets/js/auth.js"></script>
-<script>
-function li(text) { var el = document.createElement('li'); el.textContent = text; return el; }
-AzadAuth.api('/api/auth?action=me').then(function (data) {
-  if (!data.user) { window.location.href = 'login.html'; return; }
-  document.getElementById('dash-hello').textContent =
-    'Hello, ' + (data.user.name || data.user.email);
-  document.getElementById('pf-name').value = data.user.name || '';
-  document.getElementById('dash-content').style.display = 'block';
-  AzadAuth.api('/api/account?action=saved').then(function (d) {
-    var ul = document.getElementById('dash-saved');
-    (d.saved || []).forEach(function (s) { ul.appendChild(li(s.listing_ref)); });
-    if (!d.saved || !d.saved.length) ul.appendChild(li('No saved properties yet.'));
-  });
-  AzadAuth.api('/api/account?action=enquiries').then(function (d) {
-    var ul = document.getElementById('dash-enquiries');
-    (d.enquiries || []).forEach(function (e) {
-      ul.appendChild(li(new Date(e.created_at).toLocaleDateString() + ' — ' + e.message));
-    });
-    if (!d.enquiries || !d.enquiries.length) ul.appendChild(li('No enquiries yet.'));
-  });
-});
-AzadAuth.wireForm('profile-form', 'profile-msg', {
-  path: '/api/account',
-  body: function (fd) { return { action: 'update-profile', name: fd.get('name') }; }
-});
-AzadAuth.wireForm('password-form', 'password-msg', {
-  path: '/api/auth',
-  body: function (fd) { return { action: 'change-password', password: fd.get('password') }; }
-});
-AzadAuth.wireForm('delete-form', 'delete-msg', {
-  path: '/api/auth',
-  body: function (fd) { return { action: 'delete-account', confirm: fd.get('confirm') }; }
-}, function () { window.location.href = 'index.html'; });
-document.getElementById('logout-btn').addEventListener('click', function () {
-  AzadAuth.api('/api/auth', { action: 'logout' }).then(function () {
-    window.location.href = 'index.html';
-  });
-});
-</script>
+<script src="assets/js/auth-pages.js"></script>
 </body></html>

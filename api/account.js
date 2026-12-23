@@ -22,9 +22,12 @@ module.exports = async (req, res) => {
       const limit = await srv.checkRateLimit(`enquiry:ip:${ip}`, 5, 60 * 60 * 1000);
       if (!limit.allowed) return srv.sendError(res, 429, 'Too many attempts. Please try later.');
       const name = sec.cleanText(body.name, 120);
-      const email = sec.cleanText(body.email, 254);
+      const email = sec.normalizeEmail(body.email);
       const message = sec.cleanText(body.message, 4000);
       const listingRef = body.listingRef ? sec.cleanText(body.listingRef, 64) : null;
+      if (listingRef && !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(listingRef)) {
+        return srv.sendError(res, 400, 'Invalid property reference.');
+      }
       if (!name || !sec.isValidEmail(email) || !message) {
         return srv.sendError(res, 400, 'Please complete name, a valid email and your message.');
       }
@@ -78,7 +81,9 @@ module.exports = async (req, res) => {
 
     if (action === 'save-property' || action === 'unsave-property') {
       const ref = sec.cleanText(body.listingRef, 64);
-      if (!ref) return srv.sendError(res, 400, 'Missing property reference.');
+      if (!ref || !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(ref)) {
+        return srv.sendError(res, 400, 'Missing property reference.');
+      }
       if (action === 'save-property') {
         const { error } = await svc.from('saved_properties')
           .upsert({ user_id: uid, listing_ref: ref });

@@ -28,10 +28,5 @@
 
 </section>
 <script src="assets/js/auth.js"></script>
-<script>
-AzadAuth.wireForm('signup-form', 'signup-msg', {
-  path: '/api/auth',
-  body: function (fd) { return { action: 'signup', name: fd.get('name'), email: fd.get('email'), password: fd.get('password') }; }
-});
-</script>
+<script src="assets/js/auth-pages.js"></script>
 </body></html>

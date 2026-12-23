@@ -26,13 +26,5 @@ New here? <a href="signup.html">Create an account</a></p>
 
 </section>
 <script src="assets/js/auth.js"></script>
-<script>
-AzadAuth.wireForm('login-form', 'login-msg', {
-  path: '/api/auth',
-  body: function (fd) { return { action: 'login', email: fd.get('email'), password: fd.get('password') }; }
-}, function () { window.location.href = 'dashboard.html'; });
-if (new URLSearchParams(location.search).get('verified')) {
-  AzadAuth.showMsg(document.getElementById('login-msg'), 'Email verified. Please log in.', true);
-}
-</script>
+<script src="assets/js/auth-pages.js"></script>
 </body></html>

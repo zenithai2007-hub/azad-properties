@@ -65,9 +65,8 @@
     return mn === mx ? String(mn) : mn + "–" + mx;
   }
   function photosOf(l){
-    if (l.photos && l.photos.length) return l.photos.slice();
-    if (l.img) return [l.img];
-    return [];
+    var raw = (l.photos && l.photos.length) ? l.photos.slice() : (l.img ? [l.img] : []);
+    return raw.map(function(u){ return window.AZAD.safeUrl(u, true); }).filter(Boolean);
   }
   function galShow(i){
     if (!galList.length) return;
@@ -130,15 +129,15 @@
     var gallery = "";
     if (galList.length){
       var thumbs = galList.map(function(src, i){
-        return '<img class="gal-thumb' + (i === 0 ? ' on' : '') + '" data-i="' + i + '" src="' + window.AZAD.esc(src) + '" alt="' + window.AZAD.esc(l.name) + ' photo ' + (i + 1) + '" onclick="window.__galShow(' + i + ')">';
+        return '<img class="gal-thumb' + (i === 0 ? ' on' : '') + '" data-i="' + i + '" src="' + window.AZAD.esc(src) + '" alt="' + window.AZAD.esc(l.name) + ' photo ' + (i + 1) + '">';
       }).join("");
       gallery =
         '<div class="detail-img">' +
           '<img id="gal-main" src="' + window.AZAD.esc(galList[0]) + '" alt="' + window.AZAD.esc(l.name) + '">' +
           '<span class="card-cat">' + window.AZAD.esc(l.type) + '</span>' + badge(l) +
           (galList.length > 1
-            ? '<button class="gal-arrow prev" type="button" aria-label="Previous photo" onclick="window.__galStep(-1)">‹</button>' +
-              '<button class="gal-arrow next" type="button" aria-label="Next photo" onclick="window.__galStep(1)">›</button>' +
+            ? '<button class="gal-arrow prev" type="button" aria-label="Previous photo" data-gal-step="-1">‹</button>' +
+              '<button class="gal-arrow next" type="button" aria-label="Next photo" data-gal-step="1">›</button>' +
               '<span class="gal-count" id="gal-count">1 / ' + galList.length + '</span>'
             : '') +
         '</div>' +
@@ -161,11 +160,11 @@
           (l.d ? '<p>' + window.AZAD.esc(l.d) + '</p>' : '') +
           (l.note ? '<p class="muted">' + window.AZAD.esc(l.note) + '</p>' : '') +
           (tags ? '<div class="detail-tags">' + tags + '</div>' : '') +
-          (l.video ? (l.video.indexOf("drive.google.com/file/d/") >= 0
-            ? '<div class="video-box"><h3>Video Tour</h3><iframe class="tour-video" src="' + window.AZAD.esc(l.video) + '" allow="autoplay" allowfullscreen loading="lazy" title="Video tour"></iframe></div>'
-            : '<a class="video-link" target="_blank" rel="noopener" href="' + window.AZAD.esc(l.video) + '">▶ Video Tour</a>') : '') +
+          (window.AZAD.safeUrl(l.video) ? (window.AZAD.safeUrl(l.video).indexOf("https://drive.google.com/file/d/") === 0
+            ? '<div class="video-box"><h3>Video Tour</h3><iframe class="tour-video" src="' + window.AZAD.esc(window.AZAD.safeUrl(l.video)) + '" allow="autoplay" allowfullscreen loading="lazy" title="Video tour" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'
+            : '<a class="video-link" target="_blank" rel="noopener" href="' + window.AZAD.esc(window.AZAD.safeUrl(l.video)) + '">▶ Video Tour</a>') : '') +
           '<div class="detail-cta">' +
-            '<button class="btn dark" type="button" onclick="window.__openEnquiry(\'' + window.AZAD.esc(l.ref) + '\')">Quick Enquire</button>' +
+            '<button class="btn dark" type="button" data-enquire-ref="' + window.AZAD.esc(l.ref) + '">Quick Enquire</button>' +
             '<a class="btn ghost" target="_blank" rel="noopener" href="' + window.AZAD.waLink(waMsg) + '">WhatsApp</a>' +
           '</div>' +
         '</div>' +
@@ -175,6 +174,15 @@
         '<p class="muted">Floor plans and the full price list are shared on enquiry — ask us on WhatsApp and we will send them.</p></div>' : '') +
       '<div class="map-wrap"><h3>Location</h3><div id="prop-map"></div>' +
         '<p class="muted">Map shows the district/area. Exact location shared on request.</p></div>';
+    wrap.querySelectorAll(".gal-thumb").forEach(function(t){
+      t.addEventListener("click", function(){ galShow(parseInt(t.getAttribute("data-i"), 10) || 0); });
+    });
+    wrap.querySelectorAll("[data-gal-step]").forEach(function(b){
+      b.addEventListener("click", function(){ galShow(galIdx + (parseInt(b.getAttribute("data-gal-step"), 10) || 0)); });
+    });
+    wrap.querySelectorAll("[data-enquire-ref]").forEach(function(b){
+      b.addEventListener("click", function(){ if (window.__openEnquiry) window.__openEnquiry(b.getAttribute("data-enquire-ref") || ""); });
+    });
     initMap(l);
     var sim = ALL.filter(function(x){ return x.ref !== l.ref && x.district === l.district; })
       .concat(ALL.filter(function(x){ return x.ref !== l.ref && x.district !== l.district && x.type === l.type; }))
@@ -189,7 +197,7 @@
     ALL = list || [];
     var l = null;
     for (var i = 0; i < ALL.length; i++){ if (ALL[i].ref === ref){ l = ALL[i]; break; } }
-    if (!l){ notFound("We could not find a property with reference " + ref + ". It may have been sold or removed."); return; }
+    if (!l){ notFound("We could not find a property with reference " + window.AZAD.esc(ref) + ". It may have been sold or removed."); return; }
     renderDetail(l);
   }
   try {

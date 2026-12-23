@@ -35,7 +35,7 @@ module.exports = async (req, res) => {
       const limit = await srv.checkRateLimit(`signup:ip:${ip}`, 5, 60 * 60 * 1000);
       if (!limit.allowed) return srv.sendError(res, 429, 'Too many attempts. Please try later.');
       const name = sec.cleanText(body.name, 120);
-      const email = sec.cleanText(body.email, 254);
+      const email = sec.normalizeEmail(body.email);
       if (!name) return srv.sendError(res, 400, 'Please enter your name.');
       if (!sec.isValidEmail(email)) return srv.sendError(res, 400, 'Please enter a valid email.');
       const pwError = sec.validatePassword(body.password, email);
@@ -44,6 +44,10 @@ module.exports = async (req, res) => {
       if (leak.leaked) {
         return srv.sendError(res, 400,
           'That password appears in known data leaks. Please choose a different one.');
+      }
+      if (!leak.checked) {
+        return srv.sendError(res, 503,
+          'Password safety check is unavailable. Please try again shortly.');
       }
       const site = process.env.SITE_URL || 'https://www.azadproperties.com';
       const { data, error } = await srv.anonClient().auth.signUp({
@@ -64,7 +68,7 @@ module.exports = async (req, res) => {
 
     // -------------------------------------------------------------- login
     if (action === 'login') {
-      const email = sec.cleanText(body.email, 254);
+      const email = sec.normalizeEmail(body.email);
       if (!sec.isValidEmail(email) || typeof body.password !== 'string') {
         return srv.sendError(res, 400, GENERIC_LOGIN_MSG);
       }
@@ -95,8 +99,13 @@ module.exports = async (req, res) => {
     if (action === 'forgot') {
       const limit = await srv.checkRateLimit(`forgot:ip:${ip}`, 5, 60 * 60 * 1000);
       if (!limit.allowed) return srv.sendError(res, 429, 'Too many attempts. Please try later.');
-      const email = sec.cleanText(body.email, 254);
+      const email = sec.normalizeEmail(body.email);
       if (sec.isValidEmail(email)) {
+        const emailLimit = await srv.checkRateLimit(
+          `forgot:email:${email}`, 3, 60 * 60 * 1000);
+        if (!emailLimit.allowed) {
+          return srv.sendJson(res, 200, { ok: true, message: GENERIC_RESET_MSG });
+        }
         const site = process.env.SITE_URL || 'https://www.azadproperties.com';
         await srv.anonClient().auth.resetPasswordForEmail(email, {
           redirectTo: `${site}/reset-password.html`,
@@ -110,7 +119,6 @@ module.exports = async (req, res) => {
     // Supabase recovery links are single-use and expire (set expiry in the
     // Supabase dashboard, recommended 1 hour or less).
     if (action === 'reset') {
-      if (!srv.requireCsrf(req, res)) return;
       const accessToken = sec.cleanText(body.accessToken, 4096);
       if (!accessToken) return srv.sendError(res, 400, 'This reset link is invalid or expired.');
       const pwError = sec.validatePassword(body.password);
@@ -119,6 +127,10 @@ module.exports = async (req, res) => {
       if (leak.leaked) {
         return srv.sendError(res, 400,
           'That password appears in known data leaks. Please choose a different one.');
+      }
+      if (!leak.checked) {
+        return srv.sendError(res, 503,
+          'Password safety check is unavailable. Please try again shortly.');
       }
       const client = srv.anonClient(accessToken);
       const { data: userData, error: userError } = await client.auth.getUser(accessToken);
@@ -158,6 +170,10 @@ module.exports = async (req, res) => {
       if (leak.leaked) {
         return srv.sendError(res, 400,
           'That password appears in known data leaks. Please choose a different one.');
+      }
+      if (!leak.checked) {
+        return srv.sendError(res, 503,
+          'Password safety check is unavailable. Please try again shortly.');
       }
       const client = srv.anonClient(cookies[srv.ACCESS_COOKIE]);
       const { error } = await client.auth.updateUser({ password: body.password });

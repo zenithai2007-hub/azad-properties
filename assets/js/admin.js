@@ -6,10 +6,8 @@
    There is NO server write-back on the static site: publishing = replace the
    file on the server and redeploy (see REPORT.md). */
 
-/* Admin gate: PIN ka sirf hash hai, asal PIN file mein nahi (22 Dec 2026 security). */
-var ADMIN_PIN_HASH = "3e6523ea1b20998917be0012be6c8b6651acaf9c86075f305462a4ae33d5c48d";
+/* Admin gate is verified on the server (/api/admin pin-login). */
 var LS_KEY = "azad-admin-listings";
-var AUTH_KEY = "azad-admin-auth";
 var WA_NUM = "905424176557";
 
 var DIST = ["Ataşehir","Bahçeşehir","Bakırköy","Beylikdüzü","Beyoğlu","Beşiktaş","Bomonti","Bostancı","Büyükçekmece","Erenköy","Esenyurt","Eyüp","Fatih","Florya","Güneşli","Kadıköy","Kartal","Kağıthane","Küçükçekmece","Levent","Maltepe","Maslak","Nişantaşı","Sarıyer","Sefaköy","Taksim","Topkapı","Zeytinburnu","Çekmeköy","Şişli"];
@@ -33,49 +31,56 @@ function toast(msg){
   setTimeout(function(){ t.classList.remove("show"); }, 3200);
 }
 
-function sha256Hex(text){
-  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function(buf){
-    return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
-  });
+function csrfToken(){
+  var m = document.cookie.match(/(?:^|;\s*)azad_csrf=([^;]*)/);
+  return m ? decodeURIComponent(m[1]) : "";
 }
-/* ---------- auth ---------- */
-function checkAuth(){
-  var ok = false;
-  try { ok = sessionStorage.getItem(AUTH_KEY) === "1"; } catch(e){}
-  $("login-view").style.display = ok ? "none" : "";
-  $("app-view").style.display = ok ? "" : "none";
+function adminApi(action, body){
+  return fetch("/api/admin" + (body ? "" : "?action=" + encodeURIComponent(action)), {
+    method: body ? "POST" : "GET",
+    headers: body ? { "Content-Type": "application/json", "x-csrf-token": csrfToken() } : {},
+    body: body ? JSON.stringify(Object.assign({ action: action }, body)) : undefined,
+    credentials: "same-origin"
+  }).then(function(r){ return r.json().catch(function(){ return { ok:false }; })
+    .then(function(j){ j._status = r.status; return j; }); });
+}
+/* ---------- auth (server-verified PIN, HttpOnly cookie) ---------- */
+var adminAuthed = false;
+function renderAuth(){
+  $("login-view").style.display = adminAuthed ? "none" : "";
+  $("app-view").style.display = adminAuthed ? "" : "none";
   var fabs = $("chat-fabs");
-  if (fabs) fabs.style.display = ok ? "flex" : "none";
-  if (!ok){ var box = $("chat-box"); if (box) box.classList.remove("open"); }
-  if (ok) loadData();
+  if (fabs) fabs.style.display = adminAuthed ? "flex" : "none";
+  if (!adminAuthed){ var box = $("chat-box"); if (box) box.classList.remove("open"); }
+  if (adminAuthed) loadData();
+}
+function checkAuth(){
+  adminApi("pin-status").then(function(j){
+    adminAuthed = !!(j && j.authenticated);
+    renderAuth();
+  }).catch(function(){ adminAuthed = false; renderAuth(); });
 }
 $("login-form").addEventListener("submit", function(e){
   e.preventDefault();
-  var fails = {count: 0, lockedUntil: 0};
-  try { fails = JSON.parse(localStorage.getItem("azad-admin-pin-fails") || "null") || fails; } catch(err){}
-  if (fails.lockedUntil && Date.now() < fails.lockedUntil){
-    var mins = Math.ceil((fails.lockedUntil - Date.now()) / 60000);
-    $("pin-error").textContent = "Too many wrong tries — try again in " + mins + " minute" + (mins === 1 ? "" : "s") + ".";
-    return;
-  }
   var pin = $("pin").value.trim();
-  sha256Hex("azad-admin-v1:" + pin).then(function(hash){
-  if (hash === ADMIN_PIN_HASH){
-    try { sessionStorage.setItem(AUTH_KEY, "1"); localStorage.removeItem("azad-admin-pin-fails"); } catch(err){}
-    $("pin-error").textContent = "";
-    checkAuth();
-  } else {
-    fails.count = (fails.count || 0) + 1;
-    if (fails.count >= 5){ fails.lockedUntil = Date.now() + 15 * 60000; fails.count = 0; }
-    try { localStorage.setItem("azad-admin-pin-fails", JSON.stringify(fails)); } catch(err){}
-    $("pin-error").textContent = fails.lockedUntil ? "Too many wrong tries — locked for 15 minutes." : "Wrong PIN — please try again.";
-    $("pin").select();
-  }
+  adminApi("pin-login", { pin: pin }).then(function(j){
+    $("pin").value = "";
+    if (j && j.ok){
+      $("pin-error").textContent = "";
+      adminAuthed = true;
+      renderAuth();
+    } else {
+      $("pin-error").textContent = (j && j.error) || "Wrong PIN \u2014 please try again.";
+      $("pin").select();
+    }
+  }).catch(function(){
+    $("pin-error").textContent = "Network error. Please try again.";
   });
 });
 $("logout-btn").addEventListener("click", function(){
-  try { sessionStorage.removeItem(AUTH_KEY); } catch(e){}
-  window.location.reload();
+  adminApi("pin-logout", {}).catch(function(){}).then(function(){
+    window.location.reload();
+  });
 });
 
 /* ---------- data load / persist ---------- */
@@ -353,6 +358,10 @@ var SHAAN_CHAT = [
 ];
 var shaanBox = $("chat-box"), shaanLog = $("chat-log");
 function shaanAdd(cls, html){ if (!shaanLog) return; shaanLog.innerHTML += '<div class="msg ' + cls + '">' + html + '</div>'; shaanLog.scrollTop = shaanLog.scrollHeight; }
+if (shaanLog) shaanLog.addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("[data-chat-photo]") : null;
+  if (b) { var f = document.getElementById("chat-photo-file"); if (f) f.click(); }
+});
 function shaanSay(html){ setTimeout(function(){ shaanAdd("bot", html); }, 350); }
 
 /* ---------- Ask Shaan: guided "add a property" flow ----------
@@ -523,7 +532,7 @@ function askShaanStage(stage){
     shaanSay("How many bedrooms? Type a number, or a layout like 2+1, or 'skip'.");
   }
   else if (stage === "photo"){
-    shaanSay('Photo? <button class="chat-wa" style="border:1px solid #111;background:#fff;color:#111" onclick="document.getElementById(\'chat-photo-file\').click()">Upload a photo…</button> Or paste a photo link (a Google Drive link works too — make sure the file is shared with "Anyone with the link"), or type \'skip\'.');
+    shaanSay('Photo? <button class="chat-wa" style="border:1px solid #111;background:#fff;color:#111" data-chat-photo="1">Upload a photo…</button> Or paste a photo link (a Google Drive link works too — make sure the file is shared with "Anyone with the link"), or type \'skip\'.');
   }
   else if (stage === "video"){
     setShaanQuicks(["Skip"]);
@@ -602,7 +611,7 @@ function shaanFlow(q){
       }
     }
     shaanStage = "photo";
-    shaanSay('Photo? <button class="chat-wa" style="border:1px solid #111;background:#fff;color:#111" onclick="document.getElementById(\'chat-photo-file\').click()">Upload a photo…</button> Or paste a photo link (a Google Drive link works too — make sure the file is shared with "Anyone with the link"), or type \'skip\'.');
+    shaanSay('Photo? <button class="chat-wa" style="border:1px solid #111;background:#fff;color:#111" data-chat-photo="1">Upload a photo…</button> Or paste a photo link (a Google Drive link works too — make sure the file is shared with "Anyone with the link"), or type \'skip\'.');
   }
   else if (shaanStage === "photo"){
     if (s === "skip"){ shaanStage = "video"; setShaanQuicks(["Skip"]); shaanSay("Video link? Paste a Google Drive or YouTube link, or type 'skip'."); return; }
@@ -755,15 +764,11 @@ function shaanAnswer(q){
    this browser. */
 var ZENITH_WA = "923271516439";
 var REQ_KEY = "azad-change-requests";
-var AZAD_REQ_URL = "https://n10n.zpio.online/api/azad-requests";
-var AZAD_REQ_KEY = "e501b890a6afe2530a78d0ea0f3aa4b080bbf35624a79469"; /* scoped write-only key for the endpoint above — opens nothing else */
+/* Requests go through our own server proxy; no key exists in the browser. */
 function sendZubairDirect(text){
   try {
-    return fetch(AZAD_REQ_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Azad-Key": AZAD_REQ_KEY },
-      body: JSON.stringify({ action: "send", text: text })
-    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+    return adminApi("change-request", { text: text })
+      .then(function(j){ return !!(j && j.ok); }).catch(function(){ return false; });
   } catch(e){ return Promise.resolve(false); }
 }
 /* New listing from Ask Shaan -> straight to Pio, so he can put it live on
@@ -784,20 +789,16 @@ function sendListingToPio(rec){
     if (rec.desc) lines.push("Description: " + rec.desc);
     var text = lines.join("\n");
     if (text.length > 950) text = text.slice(0, 950);
-    return fetch(AZAD_REQ_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Azad-Key": AZAD_REQ_KEY },
-      body: JSON.stringify({ action: "send", text: text })
-    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+    return adminApi("change-request", { text: text })
+      .then(function(j){ return !!(j && j.ok); }).catch(function(){ return false; });
   } catch(e){ return Promise.resolve(false); }
 }
 /* Pio's replies: the panel checks every 30 seconds for Pio's answers to
    Ask Zubair requests (and to new listings), and shows them right here —
    so Shaan gets a reply without leaving the panel. */
 function pollPioReplies(){
-  if (!AZAD_REQ_URL || !AZAD_REQ_KEY || AZAD_REQ_KEY === "__AZAD_REQ_KEY__") return;
-  fetch(AZAD_REQ_URL + "?action=replies", { headers: { "X-Azad-Key": AZAD_REQ_KEY } })
-    .then(function(r){ return r.ok ? r.json() : null; })
+  if (!adminAuthed) return;
+  adminApi("change-replies")
     .then(function(j){
       var box = $("pio-replies");
       if (!box || !j || !j.ok || !Array.isArray(j.replies)) return;

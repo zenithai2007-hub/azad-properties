@@ -35,13 +35,29 @@ function authEnabled() {
     !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 }
 
+// Bound every Supabase call so a slow/unreachable database cannot hang
+// login or rate-limit checks indefinitely.
+function fetchWithTimeout(url, options = {}) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 8000);
+  let signal = ctl.signal;
+  if (options.signal) {
+    if (options.signal.aborted) ctl.abort();
+    else options.signal.addEventListener('abort', () => ctl.abort(), { once: true });
+  }
+  return fetch(url, { ...options, signal }).finally(() => clearTimeout(timer));
+}
+
 // Anon client: acts as the user (RLS applies) when given their access token.
 function anonClient(accessToken) {
   return createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: accessToken
-      ? { headers: { Authorization: `Bearer ${accessToken}` } }
-      : undefined,
+    global: {
+      fetch: fetchWithTimeout,
+      ...(accessToken
+        ? { headers: { Authorization: `Bearer ${accessToken}` } }
+        : {}),
+    },
   });
 }
 
@@ -49,6 +65,7 @@ function anonClient(accessToken) {
 function serviceClient() {
   return createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: fetchWithTimeout },
   });
 }
 
@@ -138,16 +155,19 @@ function requireCsrf(req, res) {
 function sessionCookies(session) {
   const accessMaxAge = Math.max(60, (session.expires_at || 0) - Math.floor(Date.now() / 1000));
   return [
-    sec.serializeCookie(ACCESS_COOKIE, session.access_token, { maxAge: accessMaxAge }),
-    sec.serializeCookie(REFRESH_COOKIE, session.refresh_token, { maxAge: 30 * 24 * 3600 }),
+    sec.serializeCookie(ACCESS_COOKIE, session.access_token,
+      { maxAge: accessMaxAge, sameSite: 'Strict' }),
+    sec.serializeCookie(REFRESH_COOKIE, session.refresh_token,
+      { maxAge: 30 * 24 * 3600, sameSite: 'Strict' }),
     sec.serializeCookie(CSRF_COOKIE, sec.makeCsrfToken(cookieSecret()),
-      { httpOnly: false, maxAge: 30 * 24 * 3600 }),
+      { httpOnly: false, maxAge: 30 * 24 * 3600, sameSite: 'Strict' }),
   ];
 }
 
 function clearCookies() {
   return [ACCESS_COOKIE, REFRESH_COOKIE, CSRF_COOKIE].map((name) =>
-    sec.serializeCookie(name, '', { httpOnly: name !== CSRF_COOKIE, maxAge: 0 }));
+    sec.serializeCookie(name, '',
+      { httpOnly: name !== CSRF_COOKIE, maxAge: 0, sameSite: 'Strict' }));
 }
 
 // Resolve the signed-in user from cookies; refreshes the session when the
@@ -203,6 +223,14 @@ async function currentUser(req) {
 async function checkRateLimit(bucket, limit, windowMs) {
   try {
     const svc = serviceClient();
+    // Atomic path (schema.sql: increment_rate_limit). If the function has
+    // not been applied yet, fall through to the legacy read-modify-write.
+    try {
+      const { data: rpcData, error: rpcError } = await svc.rpc('increment_rate_limit', {
+        p_bucket: bucket, p_limit: limit, p_window_ms: windowMs,
+      });
+      if (!rpcError && rpcData && typeof rpcData.allowed === 'boolean') return rpcData;
+    } catch (_) { /* legacy path below */ }
     const { data } = await svc.from('rate_limits').select('*').eq('bucket', bucket).single();
     const record = data
       ? { attempts: data.attempts, windowStartMs: new Date(data.window_start).getTime() }

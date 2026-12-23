@@ -5,7 +5,18 @@ var CUR = localStorage.getItem("azad-cur") || "USD";
 var FINE_USD = "Prices shown in USD. Currency conversion on this site is indicative — availability and final terms are confirmed on enquiry. Listing visuals are illustrative unless a real photo is shown; real photos, floor plans and price lists are shared on enquiry.";
 var SKY = '<svg viewBox="0 0 120 40" class="sky" aria-hidden="true"><path d="M6 40V18h10v22M20 40V8h12v32M36 40V22h10v18M50 40V4h12v36M66 40V16h10v24M80 40V10h12v30M96 40V20h10v20M110 40V26h6v14" fill="rgba(255,255,255,.28)"/></svg>';
 
-function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+/* Only http(s), same-site relative paths, and inline images may be rendered
+   as links/media. Blocks javascript:, data:text/html and similar schemes
+   if listing data is ever tampered with. */
+function safeUrl(u, allowDataImage){
+  var s = String(u == null ? "" : u).trim();
+  if (!s) return "";
+  if (/^(assets\/|\.\/|\/)/.test(s) && !/^\/\//.test(s)) return s;
+  if (allowDataImage && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(s)) return s;
+  try { var x = new URL(s); return (x.protocol === "https:" || x.protocol === "http:") ? s : ""; }
+  catch(e){ return ""; }
+}
 function waLink(msg){ return "https://wa.me/" + WA_NUM + "?text=" + encodeURIComponent(msg); }
 /* Price ranges (Shaan sheet, 27 Nov 2026): a listing may carry priceMin/priceMax
    (priceMaxOpen = range is open-ended, e.g. "$560,000+"). price = priceMin. */
@@ -47,7 +58,7 @@ function cardHtml(l, gold){
   return '<article class="card">' +
     '<div class="card-img' + (gold ? ' gold' : '') + '">' +
       '<a class="card-img-link" href="' + det + '">' +
-      (l.img ? '<img src="' + esc(l.img) + '" alt="' + esc(l.name) + '" loading="lazy">' : '') +
+      (safeUrl(l.img,true) ? '<img src="' + esc(safeUrl(l.img,true)) + '" alt="' + esc(l.name) + '" loading="lazy">' : '') +
       '<span class="card-cat">' + esc(l.type) + '</span>' + badgeHtml(l) + SKY +
       '<span class="card-loc">' + esc(l.district) + ', ' + esc(l.city) + '</span></a>' +
       '<button class="fav-btn' + (isFav(l.ref) ? ' on' : '') + '" data-fav="' + esc(l.ref) + '" aria-label="Save to favourites" title="Save to favourites">♥</button></div>' +
@@ -62,7 +73,7 @@ function cardHtml(l, gold){
         '<a class="card-cta" href="#" data-enquire="' + esc(l.ref) + '">Quick Enquire</a>' +
         '<a class="card-cta wa" target="_blank" rel="noopener" href="' + waLink("Hello Azad Properties, I am interested in " + l.name + " (" + l.ref + ")" + priceWa(l) + ".") + '">WhatsApp</a>' +
       '</div>' +
-      (l.video ? '<a class="video-link" target="_blank" rel="noopener" href="' + esc(l.video) + '">▶ Video Tour</a>' : '') +
+      (safeUrl(l.video) ? '<a class="video-link" target="_blank" rel="noopener" href="' + esc(safeUrl(l.video)) + '">▶ Video Tour</a>' : '') +
       '</div></article>';
 }
 function renderInto(el, list){
@@ -100,7 +111,7 @@ document.querySelectorAll("[data-cur]").forEach(function(s){
     applyCurrency();
   });
 });
-window.AZAD = { renderInto: renderInto, cardHtml: cardHtml, esc: esc, waLink: waLink, priceHtml: priceHtml, priceText: priceText, priceWa: priceWa };
+window.AZAD = { renderInto: renderInto, cardHtml: cardHtml, esc: esc, safeUrl: safeUrl, waLink: waLink, priceHtml: priceHtml, priceText: priceText, priceWa: priceWa };
 
 /* ---------- mobile nav ---------- */
 var tog = document.getElementById("nav-toggle"), mnav = document.getElementById("mobile-nav");

@@ -60,7 +60,16 @@ function cleanText(value, maxLen) {
   if (typeof value !== 'string') return null;
   const v = value.trim();
   if (!v || v.length > maxLen) return null;
+  // Reject control characters (log/header injection defence). Newlines are
+  // allowed only where a caller explicitly uses a larger message field and
+  // still pass through this check for other controls.
+  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(v)) return null;
   return v;
+}
+
+function normalizeEmail(value) {
+  const v = cleanText(value, 254);
+  return v ? v.toLowerCase() : null;
 }
 
 // Escape for HTML contexts (defence in depth; client also uses textContent).
@@ -92,7 +101,7 @@ function verifyCsrfToken(token, cookieValue, secret) {
 
 // ----------------------------------------------------------------- cookies
 function serializeCookie(name, value, opts = {}) {
-  const parts = [`${name}=${encodeURIComponent(value)}`, 'Path=/', 'SameSite=Lax'];
+  const parts = [`${name}=${encodeURIComponent(value)}`, 'Path=/', `SameSite=${opts.sameSite || 'Lax'}`];
   if (opts.httpOnly !== false) parts.push('HttpOnly');
   parts.push('Secure');
   if (opts.maxAge != null) parts.push(`Max-Age=${Math.floor(opts.maxAge)}`);
@@ -136,6 +145,7 @@ module.exports = {
   checkLeakedPassword,
   isValidEmail,
   cleanText,
+  normalizeEmail,
   escapeHtml,
   makeCsrfToken,
   verifyCsrfToken,
