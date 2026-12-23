@@ -51,6 +51,24 @@ module.exports = async (req, res) => {
   try {
     if (req.method === 'GET') {
       const action = new URL(req.url, 'http://x').searchParams.get('action');
+      if (action === 'providers') {
+        // Google button only appears once the owner has enabled the
+        // Google provider in Supabase AND set GOOGLE_LOGIN_ENABLED=true.
+        return srv.sendJson(res, 200, { ok: true,
+          google: process.env.GOOGLE_LOGIN_ENABLED === 'true' });
+      }
+      if (action === 'google') {
+        if (process.env.GOOGLE_LOGIN_ENABLED !== 'true') {
+          return srv.sendError(res, 503, 'Google login is not available yet.');
+        }
+        const site = process.env.SITE_URL || 'https://www.azadproperties.com';
+        const dest = `${process.env.SUPABASE_URL}/auth/v1/authorize` +
+          `?provider=google&redirect_to=${encodeURIComponent(site + '/auth-callback.html')}`;
+        res.statusCode = 302;
+        res.setHeader('Location', dest);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.end();
+      }
       if (action === 'me') {
         const cur = await srv.currentUser(req);
         if (!cur) return srv.sendJson(res, 200, { ok: true, user: null });
@@ -132,6 +150,37 @@ module.exports = async (req, res) => {
       await srv.audit(data.user.id, 'login', {}, ip);
       return srv.sendJson(res, 200, { ok: true },
         { 'Set-Cookie': srv.sessionCookies(data.session) });
+    }
+
+    // -------------------------------------------------- google-session
+    // Callback page posts the Supabase-issued tokens here; the server
+    // validates the access token with Supabase before setting the same
+    // HttpOnly session cookies as password login. Tokens are never
+    // trusted from the browser without that validation.
+    if (action === 'google-session') {
+      if (process.env.GOOGLE_LOGIN_ENABLED !== 'true') {
+        return srv.sendError(res, 503, 'Google login is not available yet.');
+      }
+      const limit = await srv.checkRateLimit(`google:ip:${ip}`, 20, 15 * 60 * 1000);
+      if (!limit.allowed) return srv.sendError(res, 429, 'Too many attempts. Please wait and try again.');
+      const accessToken = sec.cleanText(body.accessToken, 4096);
+      const refreshToken = sec.cleanText(body.refreshToken, 4096);
+      if (!accessToken || !refreshToken) {
+        return srv.sendError(res, 400, 'Google login failed. Please try again.');
+      }
+      const { data, error } = await srv.serviceClient().auth.getUser(accessToken);
+      if (error || !data.user) {
+        return srv.sendError(res, 401, 'Google login failed. Please try again.');
+      }
+      if (!data.user.email_confirmed_at) {
+        return srv.sendError(res, 403, 'Please verify your email first.');
+      }
+      const expiresIn = Math.min(3600, Math.max(60, Number(body.expiresIn) || 3600));
+      await srv.audit(data.user.id, 'login_google', {}, ip);
+      return srv.sendJson(res, 200, { ok: true }, { 'Set-Cookie': srv.sessionCookies({
+        access_token: accessToken, refresh_token: refreshToken,
+        expires_at: Math.floor(Date.now() / 1000) + expiresIn,
+      }) });
     }
 
     // ------------------------------------------------------------- forgot

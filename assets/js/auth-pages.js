@@ -15,6 +15,38 @@
     }
   }
 
+  // Google login button: shown only when the server says the owner has
+  // enabled the Google provider (GOOGLE_LOGIN_ENABLED=true).
+  if (has('google-login')) {
+    AzadAuth.api('/api/auth?action=providers').then(function (d) {
+      if (d && d.google) document.getElementById('google-login').style.display = 'block';
+    }).catch(function () {});
+  }
+
+  if (has('callback-msg')) {
+    var chash = new URLSearchParams(location.hash.replace(/^#/, ''));
+    var cAccess = chash.get('access_token') || '';
+    var cRefresh = chash.get('refresh_token') || '';
+    var cExpires = chash.get('expires_in') || '';
+    history.replaceState(null, '', location.pathname); // tokens out of history
+    if (!cAccess || !cRefresh) {
+      AzadAuth.showMsg(document.getElementById('callback-msg'),
+        'Google login failed. Please go back and try again.', false);
+    } else {
+      AzadAuth.api('/api/auth', { action: 'google-session',
+        accessToken: cAccess, refreshToken: cRefresh, expiresIn: cExpires })
+        .then(function (d) {
+          if (d && d.ok) { window.location.href = 'dashboard.html'; return; }
+          AzadAuth.showMsg(document.getElementById('callback-msg'),
+            (d && d.error) || 'Google login failed. Please go back and try again.', false);
+        })
+        .catch(function () {
+          AzadAuth.showMsg(document.getElementById('callback-msg'),
+            'Google login failed. Please go back and try again.', false);
+        });
+    }
+  }
+
   if (has('signup-form')) {
     AzadAuth.wireForm('signup-form', 'signup-msg', {
       path: '/api/auth',
