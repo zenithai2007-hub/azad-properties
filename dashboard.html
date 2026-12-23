@@ -14,11 +14,12 @@
 <h2>My account</h2>
 <p class="lede" id="dash-hello">Loading…</p>
 <div id="dash-content" style="display:none">
+<p><a class="btn" href="properties.html">Continue browsing properties</a></p>
 <h3>Saved properties</h3>
 <ul id="dash-saved"></ul>
 <h3 style="margin-top:24px">My enquiries</h3>
 <ul id="dash-enquiries"></ul>
-<h3 style="margin-top:24px">Settings</h3>
+<details style="margin-top:28px"><summary style="cursor:pointer;font-weight:600">Account settings</summary>
 <form class="form" id="profile-form" method="post">
 <div><label for="pf-name">Full name</label>
 <input id="pf-name" name="name" required maxlength="120" autocomplete="name"></div>
@@ -33,8 +34,7 @@
 <p id="password-msg" style="display:none" role="status"></p>
 <button class="btn" type="submit">Change password</button>
 </form>
-<p style="margin-top:24px"><button class="btn ghost" id="logout-btn" type="button">Log out</button></p>
-<h3 style="margin-top:32px">Delete account</h3>
+<details style="margin-top:24px"><summary style="cursor:pointer;font-weight:600">Delete account</summary>
 <p>Enter your current password and type DELETE to permanently delete your account and saved data.</p>
 <form class="form" id="delete-form" method="post">
 <div><label for="del-password">Current password</label>
@@ -44,6 +44,9 @@
 <p id="delete-msg" style="display:none" role="status"></p>
 <button class="btn" type="submit">Delete my account</button>
 </form>
+</details>
+</details>
+<p style="margin-top:24px"><button class="btn ghost" id="logout-btn" type="button">Log out</button></p>
 </div>
 
 </section>

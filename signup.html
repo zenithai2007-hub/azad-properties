@@ -12,7 +12,7 @@
 <section class="wrap section narrow auth">
 
 <h2>Create your account</h2>
-<p class="lede">Save properties and track your enquiries. We will email you a verification link.</p>
+<p class="lede">Simple steps: create your account, tap the link we email you, then log in and browse properties.</p>
 <form class="form" id="signup-form" method="post">
 <div><label for="su-name">Full name</label>
 <input id="su-name" name="name" required autocomplete="name" maxlength="120"></div>
@@ -21,10 +21,10 @@
 <div><label for="su-password">Password</label>
 <input id="su-password" name="password" type="password" required minlength="6" autocomplete="new-password">
 <p style="font-size:14px;opacity:.75">At least 6 characters. Longer is safer. Pasting is allowed.</p></div>
-<p id="signup-msg" style="display:none" role="status"></p>
 <p class="muted">By creating an account you agree to our <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
 <button class="btn" type="submit">Create account</button>
 </form>
+<p id="signup-msg" style="display:none" role="status"></p>
 <p id="google-login" style="display:none;margin-top:16px"><a class="btn" href="/api/auth?action=google">Continue with Google</a></p>
 <p style="margin-top:16px">Already have an account? <a href="login.html">Log in</a></p>
 

@@ -9,7 +9,7 @@
     AzadAuth.wireForm('login-form', 'login-msg', {
       path: '/api/auth',
       body: function (fd) { return { action: 'login', email: fd.get('email'), password: fd.get('password') }; }
-    }, function () { window.location.href = 'dashboard.html'; });
+    }, function () { window.location.href = 'properties.html'; });
     if (new URLSearchParams(location.search).get('verified')) {
       AzadAuth.showMsg(document.getElementById('login-msg'), 'Email verified. Please log in.', true);
     }
@@ -36,7 +36,7 @@
       AzadAuth.api('/api/auth', { action: 'google-session',
         accessToken: cAccess, refreshToken: cRefresh, expiresIn: cExpires })
         .then(function (d) {
-          if (d && d.ok) { window.location.href = 'dashboard.html'; return; }
+          if (d && d.ok) { window.location.href = 'properties.html'; return; }
           AzadAuth.showMsg(document.getElementById('callback-msg'),
             (d && d.error) || 'Google login failed. Please go back and try again.', false);
         })
@@ -51,6 +51,10 @@
     AzadAuth.wireForm('signup-form', 'signup-msg', {
       path: '/api/auth',
       body: function (fd) { return { action: 'signup', name: fd.get('name'), email: fd.get('email'), password: fd.get('password') }; }
+    }, function () {
+      document.getElementById('signup-form').style.display = 'none';
+      AzadAuth.showMsg(document.getElementById('signup-msg'),
+        'Account created. Please open your email, tap the verification link, then log in to continue.', true);
     });
   }
 
