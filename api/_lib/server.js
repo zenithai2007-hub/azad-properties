@@ -68,7 +68,12 @@ function sendError(res, status, message) {
 }
 
 async function readJsonBody(req) {
-  if (req.body && typeof req.body === 'object') return req.body;
+  const ctype = String(req.headers['content-type'] || '');
+  if (ctype && !ctype.includes('application/json')) throw new Error('bad content type');
+  if (req.body && typeof req.body === 'object') {
+    if (JSON.stringify(req.body).length > 64 * 1024) throw new Error('body too large');
+    return req.body;
+  }
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
@@ -81,6 +86,10 @@ async function readJsonBody(req) {
 }
 
 function clientIp(req) {
+  // x-real-ip is set by the platform edge; prefer it over the
+  // client-controllable x-forwarded-for chain.
+  const real = req.headers['x-real-ip'];
+  if (real) return String(Array.isArray(real) ? real[0] : real).trim() || 'unknown';
   const fwd = req.headers['x-forwarded-for'];
   return (Array.isArray(fwd) ? fwd[0] : String(fwd || '')).split(',')[0].trim() || 'unknown';
 }
@@ -94,6 +103,25 @@ function sameOrigin(req) {
   } catch (_) {
     return false;
   }
+}
+
+// Same-origin gate for every mutation, including login/signup/forgot
+// (login CSRF defence). Browsers always send Origin on POST fetch.
+function requireSameOrigin(req, res) {
+  if (!sameOrigin(req)) {
+    sendError(res, 403, 'Security check failed. Please refresh the page and try again.');
+    return false;
+  }
+  return true;
+}
+
+// Assurance level from the (already Supabase-verified) access token.
+function sessionAal(req) {
+  try {
+    const token = sec.parseCookies(req.headers.cookie)[ACCESS_COOKIE];
+    const payload = JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString('utf8'));
+    return payload.aal || 'aal1';
+  } catch (_) { return 'aal1'; }
 }
 
 function requireCsrf(req, res) {
@@ -206,6 +234,6 @@ module.exports = {
   ACCESS_COOKIE, REFRESH_COOKIE, CSRF_COOKIE,
   authEnabled, cookieSecret, anonClient, serviceClient,
   sendJson, sendError, readJsonBody, clientIp,
-  requireCsrf, sessionCookies, clearCookies,
+  requireCsrf, requireSameOrigin, sessionAal, sessionCookies, clearCookies,
   currentUser, checkRateLimit, audit,
 };

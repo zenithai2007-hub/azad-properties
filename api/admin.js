@@ -11,11 +11,21 @@ module.exports = async (req, res) => {
   const ip = srv.clientIp(req);
 
   try {
+    if (req.method === 'POST' && !srv.requireSameOrigin(req, res)) return;
     const cur = await srv.currentUser(req);
     if (!cur) return srv.sendError(res, 401, 'Please log in first.');
+    if (!cur.user.emailVerified) {
+      return srv.sendError(res, 403, 'Please verify your email first.');
+    }
     if (!sec.isAdmin(cur.user)) {
       await srv.audit(cur.user.id, 'admin_access_denied', {}, ip);
       return srv.sendError(res, 403, 'Admin access only.');
+    }
+    // Admin MFA: once MFA_ENFORCE_ADMIN=true, admin API needs an aal2
+    // (TOTP-verified) session, not just a password login.
+    if (process.env.MFA_ENFORCE_ADMIN === 'true' && srv.sessionAal(req) !== 'aal2') {
+      await srv.audit(cur.user.id, 'admin_mfa_required', {}, ip);
+      return srv.sendError(res, 403, 'Admin two-factor verification is required.');
     }
 
     const body = req.method === 'POST' ? await srv.readJsonBody(req) : {};

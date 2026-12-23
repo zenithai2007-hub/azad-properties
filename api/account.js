@@ -11,6 +11,7 @@ module.exports = async (req, res) => {
   const ip = srv.clientIp(req);
 
   try {
+    if (req.method === 'POST' && !srv.requireSameOrigin(req, res)) return;
     const body = req.method === 'POST' ? await srv.readJsonBody(req) : {};
     const action = req.method === 'GET'
       ? new URL(req.url, 'http://x').searchParams.get('action')

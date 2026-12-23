@@ -26,6 +26,7 @@ module.exports = async (req, res) => {
     }
 
     if (req.method !== 'POST') return srv.sendError(res, 405, 'Method not allowed.');
+    if (!srv.requireSameOrigin(req, res)) return;
     const body = await srv.readJsonBody(req);
     const action = body.action;
 
@@ -137,6 +138,9 @@ module.exports = async (req, res) => {
     // ------------------------------------------- authenticated actions below
     const cur = await srv.currentUser(req);
     if (!cur) return srv.sendError(res, 401, 'Please log in first.');
+    if (!cur.user.emailVerified) {
+      return srv.sendError(res, 403, 'Please verify your email first.');
+    }
     if (!srv.requireCsrf(req, res)) return;
     const cookies = sec.parseCookies(req.headers.cookie);
 
