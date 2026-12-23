@@ -3,7 +3,7 @@
 'use strict';
 const crypto = require('crypto');
 
-const MIN_PASSWORD_LENGTH = 15; // Sir's requirement (no 2nd factor for users)
+const MIN_PASSWORD_LENGTH = 6; // Sir's order 23 Dec 2026: 6-digit/character minimum
 
 // Small built-in common-password blocklist; the real leaked-password check
 // is the Have I Been Pwned k-anonymity lookup in checkLeakedPassword().
@@ -11,12 +11,13 @@ const COMMON_PASSWORDS = new Set([
   'passwordpassword', '123456789012345', 'qwertyuiopasdfg', 'iloveyouiloveyou',
   'azadproperties1', 'istanbulistanbul', 'turkeyturkey123', 'letmeinletmein1',
   'adminadminadmin', 'welcome12345678', 'changemechangeme', 'football1234567',
+  '123456', '12345678', 'password', 'qwerty', 'abc123', '111111', '123123',
 ]);
 
 function validatePassword(password, email) {
   if (typeof password !== 'string') return 'Password is required.';
   if (password.length < MIN_PASSWORD_LENGTH) {
-    return `Password must be at least ${MIN_PASSWORD_LENGTH} characters. A long passphrase works well.`;
+    return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
   }
   if (password.length > 256) return 'Password is too long.';
   const lower = password.toLowerCase();

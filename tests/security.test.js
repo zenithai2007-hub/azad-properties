@@ -4,8 +4,10 @@ const assert = require('node:assert');
 const crypto = require('crypto');
 const s = require('../api/_lib/security');
 
-test('password: shorter than 15 rejected, passphrase allowed', () => {
-  assert.match(s.validatePassword('Short1!pass'), /at least 15/);
+test('password: shorter than 6 rejected, 6+ allowed', () => {
+  assert.match(s.validatePassword('Ab1!x'), /at least 6/);
+  assert.strictEqual(s.validatePassword('Ab1!xy'), null);
+  assert.match(s.validatePassword('123456'), /too common/);
   assert.strictEqual(s.validatePassword('correct horse battery staple'), null);
   assert.match(s.validatePassword('passwordpassword'), /too common/);
   assert.match(s.validatePassword('zubair-zubair-zubair', 'zubair@example.com'), /email name/);
