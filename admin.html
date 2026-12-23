@@ -86,7 +86,7 @@ table.admin-tbl{width:100%;border-collapse:collapse;font-size:14px}
     <div class="login-card">
       <h2>Staff login</h2>
       <p>Enter the team PIN to manage listings. Ask your team lead if you don't have it.</p>
-      <form id="login-form">
+      <form id="login-form" method="post">
         <input type="password" id="pin" inputmode="numeric" autocomplete="current-password" placeholder="••••" aria-label="Team PIN" required>
         <p class="pin-error" id="pin-error"></p>
         <button class="btn" type="submit" style="width:100%">Log in</button>
@@ -125,7 +125,7 @@ table.admin-tbl{width:100%;border-collapse:collapse;font-size:14px}
     <div class="form-card" id="form-view" style="display:none">
       <h2 id="form-title">Add new listing</h2>
       <p class="hint">Fields marked * are required. Price in USD — leave empty for “Price on request”. The CBI badge is added automatically when the price is $400,000 or more.</p>
-      <form id="listing-form">
+      <form id="listing-form" method="post">
         <div class="form-grid">
           <label>Ref code *<input id="f-ref" required></label>
           <label>Property name *<input id="f-name" required placeholder="e.g. Ritz-Carlton Residences"></label>
@@ -151,7 +151,7 @@ table.admin-tbl{width:100%;border-collapse:collapse;font-size:14px}
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
               <select id="f-photo-existing" aria-label="Choose an existing site photo"></select>
               <label class="btn ghost" style="cursor:pointer">Upload photo from device…
-                <input type="file" id="f-photo-file" accept="image/*" hidden>
+                <input type="file" id="f-photo-file" accept="image/jpeg,image/png,image/webp" hidden>
               </label>
             </div>
             <p class="hint" id="f-photo-note">Uploading from your device automatically resizes the photo to 4:3 (max 1200×900) — the same size as the site's property photos. Best: add the photo to the site's <code>assets/img/listings/</code> folder and paste its path above.</p>
@@ -194,8 +194,8 @@ table.admin-tbl{width:100%;border-collapse:collapse;font-size:14px}
 <button class="chat-quick">How do I publish my changes?</button>
 <button class="chat-quick">How do I edit or delete?</button>
 </div>
-<form class="chat-input" id="chat-form"><input id="chat-input" type="text" placeholder="Type your question…" autocomplete="off"><button type="submit">Send</button></form>
-<input type="file" id="chat-photo-file" accept="image/*" hidden>
+<form class="chat-input" id="chat-form" method="post"><input id="chat-input" type="text" placeholder="Type your question…" autocomplete="off"><button type="submit">Send</button></form>
+<input type="file" id="chat-photo-file" accept="image/jpeg,image/png,image/webp" hidden>
 </div>
 <div id="zubair-pane" style="display:none">
 <div class="zubair-body">

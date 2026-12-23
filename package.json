@@ -4,7 +4,7 @@
   },
   "description": "Server-side auth API for Azad Properties (Supabase Auth + Vercel Functions)",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "name": "azad-properties-auth",
   "private": true,

@@ -2,7 +2,11 @@
 // audit logging. Secrets come ONLY from server environment variables.
 'use strict';
 const crypto = require('crypto');
-const { createClient } = require('@supabase/supabase-js');
+let createClient;
+function loadCreateClient() {
+  if (!createClient) ({ createClient } = require('@supabase/supabase-js'));
+  return createClient;
+}
 const sec = require('./security');
 
 const ACCESS_COOKIE = 'azad_at';
@@ -50,7 +54,7 @@ function fetchWithTimeout(url, options = {}) {
 
 // Anon client: acts as the user (RLS applies) when given their access token.
 function anonClient(accessToken) {
-  return createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), {
+  return loadCreateClient()(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
       fetch: fetchWithTimeout,
@@ -63,7 +67,7 @@ function anonClient(accessToken) {
 
 // Service client: bypasses RLS. Server-only, never exposed to the browser.
 function serviceClient() {
-  return createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), {
+  return loadCreateClient()(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: fetchWithTimeout },
   });

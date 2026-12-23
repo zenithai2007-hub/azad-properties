@@ -195,11 +195,28 @@ $("f-photo-existing").addEventListener("change", function(){
    900x1200 — tall portrait) before embedding, so every new listing shows
    the same tall photo as the rest of the site. Centre-crop keeps the
    middle of the photo. */
+
+/* Upload guardrails: browser-side only (no server upload endpoint), but
+   reject oversized/wrong-type files before FileReader/canvas work so a
+   huge or renamed file cannot hang or crash the admin tab. */
+var MAX_IMAGE_BYTES = 12 * 1024 * 1024;
+var MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+function imageFileError(file){
+  if (!file) return "No file selected.";
+  if (["image/jpeg","image/png","image/webp"].indexOf(file.type) < 0)
+    return "That file is not a JPG, PNG or WebP photo.";
+  if (!file.size || file.size > MAX_IMAGE_BYTES)
+    return "That photo is too large (max 12 MB). Please choose a smaller photo.";
+  return null;
+}
+
 $("f-photo-file").addEventListener("change", function(){
   var file = this.files && this.files[0];
   if (!file) return;
-  if (!file.type || file.type.indexOf("image/") !== 0){
-    $("f-photo-note").textContent = "⚠ That file is not an image. Please choose a JPG or PNG photo.";
+  var imgErr = imageFileError(file);
+  if (imgErr){
+    $("f-photo-note").textContent = "⚠ " + imgErr;
+    this.value = "";
     return;
   }
   var reader = new FileReader();
@@ -305,6 +322,11 @@ $("import-btn").addEventListener("click", function(){ $("import-file").click(); 
 $("import-file").addEventListener("change", function(){
   var file = this.files && this.files[0];
   if (!file) return;
+  if (file.size > MAX_IMPORT_BYTES || !/\.json$/i.test(file.name)){
+    toast("That file is not a listings.json under 5 MB.");
+    this.value = "";
+    return;
+  }
   var reader = new FileReader();
   reader.onload = function(){
     try {
@@ -395,6 +417,7 @@ function ytId(url){
   return m ? m[1] : null;
 }
 function resizePhotoFile(file, done){
+  if (imageFileError(file)){ done(null); return; }
   var reader = new FileReader();
   reader.onload = function(){
     var img = new Image();
