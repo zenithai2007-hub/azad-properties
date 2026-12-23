@@ -281,7 +281,11 @@ a.pill:hover{border-color:#c9a227}
   .statbar .evergreen{grid-column:auto}
   .grid,.svc-grid,.cit-grid,.team-grid,.eco-grid{grid-template-columns:1fr}
   .contact-grid,.two-col{grid-template-columns:1fr}
-  .nav nav,.nav-cta .btn.ghost{display:none}
+  .nav nav{display:none}
+  .nav-in{height:auto;flex-wrap:wrap;padding:10px 0;row-gap:10px}
+  .nav-cta{order:3;width:100%}
+  .nav-cta .auth-login-btn,.nav-cta .auth-signup-btn{display:block;flex:1;padding:10px 12px;font-size:14px}
+  .nav-cta #nav-toggle{flex:0 0 auto}
   #nav-toggle{display:block}
   .search-grid{grid-template-columns:1fr}
   .filters .f-grid{grid-template-columns:1fr}
