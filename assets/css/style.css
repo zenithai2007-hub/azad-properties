@@ -13,6 +13,11 @@ a{color:inherit}
 h1,h2,h3,h4{font-family:Georgia,"Times New Roman",serif;line-height:1.15;font-weight:600;color:var(--ink)}
 .wrap{max-width:1180px;margin:0 auto;padding:0 22px}
 .section{padding:68px 0}
+/* narrow pages (login/signup/etc): medium width, content stays inside the screen */
+.section.narrow{max-width:640px;padding:52px 22px 64px}
+.section.auth{max-width:560px}
+.section.auth h2{font-size:30px}
+.section.auth .lede{font-size:16px}
 .kicker{color:#111;text-transform:uppercase;letter-spacing:2.5px;font-size:12px;font-weight:700;margin-bottom:10px}
 .kicker.on-dark{color:#fff}
 .section h2{font-size:34px;margin-bottom:10px}
@@ -276,6 +281,8 @@ a.pill:hover{border-color:#c9a227}
   .hero h1{font-size:36px}
   .hero-logo{height:52px}
   .section{padding:52px 0}
+  .section.narrow{padding:36px 20px 48px}
+  .section.auth h2{font-size:26px}
   .section h2{font-size:28px}
   .statbar-in{grid-template-columns:1fr;gap:8px;padding:22px}
   .statbar .evergreen{grid-column:auto}
