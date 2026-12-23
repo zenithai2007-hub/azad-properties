@@ -25,10 +25,23 @@ async function verifyCurrentPassword(cur, body, ip) {
     return false;
   }
   if (data.session) {
-    await srv.anonClient(data.session.access_token).auth
-      .signOut({ scope: 'local' }).catch(() => {});
+    // Revoke the throwaway re-auth session server-side (REST with the
+    // token; a stateless supabase-js signOut would not reach Supabase).
+    await srv.revokeSession(data.session.access_token, 'local');
   }
   return true;
+}
+
+// The access token that is valid right now: the cookie one, or the
+// freshly refreshed one currentUser() is about to set as a cookie.
+function effectiveAccessToken(cur, cookies) {
+  if (cur && cur.setCookies) {
+    for (const c of cur.setCookies) {
+      const m = String(c).match(/^azad_at=([^;]+)/);
+      if (m) return decodeURIComponent(m[1]);
+    }
+  }
+  return cookies[srv.ACCESS_COOKIE] || '';
 }
 
 module.exports = async (req, res) => {
@@ -159,11 +172,11 @@ module.exports = async (req, res) => {
       if (userError || !userData.user) {
         return srv.sendError(res, 400, 'This reset link is invalid or expired.');
       }
-      const { error } = await client.auth.updateUser({ password: body.password });
-      if (error) return srv.sendError(res, 400, 'This reset link is invalid or expired.');
-      // End every other session after a password reset.
-      await srv.serviceClient().auth.admin.signOut(userData.user.id, 'others')
-        .catch(() => {});
+      const upd = await srv.updatePassword(accessToken, body.password);
+      if (!upd.ok) return srv.sendError(res, 400, 'This reset link is invalid or expired.');
+      // End every other session after a password reset. (admin.signOut
+      // takes a JWT, not a user id — passing the id silently failed.)
+      await srv.revokeSession(accessToken, 'others');
       await srv.audit(userData.user.id, 'password_reset', {}, ip);
       return srv.sendJson(res, 200, { ok: true,
         message: 'Password updated. Please log in with your new password.' });
@@ -179,8 +192,9 @@ module.exports = async (req, res) => {
     const cookies = sec.parseCookies(req.headers.cookie);
 
     if (action === 'logout') {
-      const client = srv.anonClient(cookies[srv.ACCESS_COOKIE]);
-      await client.auth.signOut().catch(() => {});
+      // Revoke ALL sessions server-side so a copied refresh token cannot
+      // be replayed after logout; clearing cookies alone was not enough.
+      await srv.revokeSession(effectiveAccessToken(cur, cookies), 'global');
       await srv.audit(cur.user.id, 'logout', {}, ip);
       return srv.sendJson(res, 200, { ok: true }, { 'Set-Cookie': srv.clearCookies() });
     }
@@ -203,10 +217,10 @@ module.exports = async (req, res) => {
         return srv.sendError(res, 503,
           'Password safety check is unavailable. Please try again shortly.');
       }
-      const client = srv.anonClient(cookies[srv.ACCESS_COOKIE]);
-      const { error } = await client.auth.updateUser({ password: body.password });
-      if (error) return srv.sendError(res, 400, 'Could not update the password.');
-      await srv.serviceClient().auth.admin.signOut(cur.user.id, 'others').catch(() => {});
+      const token = effectiveAccessToken(cur, cookies);
+      const upd = await srv.updatePassword(token, body.password);
+      if (!upd.ok) return srv.sendError(res, 400, 'Could not update the password.');
+      await srv.revokeSession(token, 'others');
       await srv.audit(cur.user.id, 'password_changed', {}, ip);
       return srv.sendJson(res, 200, { ok: true, message: 'Password updated.' });
     }

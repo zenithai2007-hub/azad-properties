@@ -257,6 +257,45 @@ async function checkRateLimit(bucket, limit, windowMs) {
   }
 }
 
+// Direct Supabase Auth REST call carrying the USER's access token.
+// Needed because supabase-js updateUser()/signOut() act on the session
+// stored inside the client instance — our server clients are stateless
+// (persistSession:false, no setSession), so those calls silently did
+// nothing: password reset/change failed with "session missing" and
+// logout never revoked the refresh token server-side. The REST
+// endpoints take the token explicitly, which is what we have.
+async function authApiRequest(method, path, accessToken, body) {
+  if (!accessToken) return { ok: false, status: 401 };
+  try {
+    const r = await fetchWithTimeout(`${env('SUPABASE_URL')}/auth/v1${path}`, {
+      method,
+      headers: {
+        apikey: env('SUPABASE_ANON_KEY'),
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return { ok: r.ok, status: r.status };
+  } catch (err) {
+    console.error('auth api request failed', err.message);
+    return { ok: false, status: 0 };
+  }
+}
+
+// Change the password for the owner of accessToken (recovery token for
+// reset, session token for change-password).
+function updatePassword(accessToken, password) {
+  return authApiRequest('PUT', '/user', accessToken, { password });
+}
+
+// Revoke sessions server-side so a copied refresh token dies too.
+// scope: 'global' (all devices), 'local' (this session), 'others'.
+function revokeSession(accessToken, scope) {
+  const s = ['global', 'local', 'others'].includes(scope) ? scope : 'global';
+  return authApiRequest('POST', `/logout?scope=${s}`, accessToken);
+}
+
 async function audit(actorId, action, detail, ip) {
   try {
     await serviceClient().from('audit_logs').insert({
@@ -272,5 +311,5 @@ module.exports = {
   authEnabled, cookieSecret, anonClient, serviceClient,
   sendJson, sendError, readJsonBody, clientIp,
   requireCsrf, requireSameOrigin, tokenAal, sessionCookies, clearCookies,
-  currentUser, checkRateLimit, audit,
+  currentUser, checkRateLimit, audit, updatePassword, revokeSession,
 };
