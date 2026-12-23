@@ -51,6 +51,16 @@ async function checkLeakedPassword(password, fetchFn) {
   }
 }
 
+// Supabase Auth may enforce its own minimum password length in the
+// dashboard. If it rejects the password, that error is safe to surface
+// (it reveals nothing about whether the email exists) and must not be
+// masked as a fake "check your email" success.
+function isWeakPasswordError(error) {
+  if (!error) return false;
+  if (error.code === 'weak_password') return true;
+  return /password should be at least/i.test(String(error.message || ''));
+}
+
 function isValidEmail(email) {
   return typeof email === 'string' &&
     email.length >= 3 && email.length <= 254 &&
@@ -143,6 +153,7 @@ function isAdmin(user) {
 module.exports = {
   MIN_PASSWORD_LENGTH,
   validatePassword,
+  isWeakPasswordError,
   checkLeakedPassword,
   isValidEmail,
   cleanText,

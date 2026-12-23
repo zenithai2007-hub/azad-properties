@@ -8,6 +8,10 @@ test('password: shorter than 6 rejected, 6+ allowed', () => {
   assert.match(s.validatePassword('Ab1!x'), /at least 6/);
   assert.strictEqual(s.validatePassword('Ab1!xy'), null);
   assert.match(s.validatePassword('123456'), /too common/);
+  assert.strictEqual(s.isWeakPasswordError({ code: 'weak_password' }), true);
+  assert.strictEqual(s.isWeakPasswordError({ message: 'Password should be at least 15 characters.' }), true);
+  assert.strictEqual(s.isWeakPasswordError({ message: 'User already registered' }), false);
+  assert.strictEqual(s.isWeakPasswordError(null), false);
   assert.strictEqual(s.validatePassword('correct horse battery staple'), null);
   assert.match(s.validatePassword('passwordpassword'), /too common/);
   assert.match(s.validatePassword('zubair-zubair-zubair', 'zubair@example.com'), /email name/);

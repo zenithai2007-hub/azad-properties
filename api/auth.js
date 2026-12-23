@@ -91,8 +91,12 @@ module.exports = async (req, res) => {
         options: { data: { name }, emailRedirectTo: `${site}/login.html?verified=1` },
       });
       if (error) {
-        // Do not reveal whether the email already exists.
         await srv.audit(null, 'signup_failed', {}, ip);
+        if (sec.isWeakPasswordError(error)) {
+          return srv.sendError(res, 400,
+            'That password was not accepted. Please choose a longer password.');
+        }
+        // Do not reveal whether the email already exists.
         return srv.sendJson(res, 200, { ok: true,
           message: 'Please check your email to verify your account.' });
       }
