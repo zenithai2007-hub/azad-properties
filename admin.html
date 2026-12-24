@@ -18,7 +18,6 @@
 .login-card h2{margin:0 0 6px;font-size:22px}
 .login-card p{color:#4a5568;margin:0 0 18px}
 .login-card input{width:100%;padding:12px 14px;font-size:18px;letter-spacing:4px;border:1px solid #cbd5e0;border-radius:8px;margin-bottom:10px}
-.pin-error{color:#c53030;min-height:20px;margin:0 0 8px;font-size:14px}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0 12px}
 .toolbar input[type=search]{flex:1;min-width:200px;padding:10px 12px;border:1px solid #cbd5e0;border-radius:8px;font-size:15px}
 .toolbar select{padding:10px;border:1px solid #cbd5e0;border-radius:8px;font-size:15px;background:#fff}
@@ -81,17 +80,13 @@ table.admin-tbl{width:100%;border-collapse:collapse;font-size:14px}
     </div>
   </div>
 
-  <!-- PIN gate -->
+  <!-- Admin account gate (MFA-verified login) -->
   <div id="login-view">
     <div class="login-card">
-      <h2>Staff login</h2>
-      <p>Enter the team PIN to manage listings. Ask your team lead if you don't have it.</p>
-      <form id="login-form" method="post">
-        <input type="password" id="pin" inputmode="numeric" autocomplete="current-password" placeholder="••••" aria-label="Team PIN" required>
-        <p class="pin-error" id="pin-error"></p>
-        <button class="btn" type="submit" style="width:100%">Log in</button>
-      </form>
-      <p class="hint" style="margin-top:14px">The PIN is set by the site owner. To change it, ask Zenith AI to update the PIN in the site files and re-deploy.</p>
+      <h2>Admin login</h2>
+      <p>This area is for the admin account only. Log in with your email and password, then enter the 6-digit code from your authenticator app.</p>
+      <a class="btn" href="login.html" style="display:block;text-align:center">Log in</a>
+      <p class="hint" style="margin-top:14px">The old team PIN no longer works.</p>
     </div>
   </div>
 

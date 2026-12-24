@@ -1,12 +1,12 @@
 /* Azad Properties — Listings Manager (admin.html)
-   PIN-protected add / edit / delete for the property listings.
+   Admin-account (MFA) protected add / edit / delete for the property listings.
    Data source: assets/data/listings.json (single source of truth, also read
    by the public site). Edits are kept in this browser (localStorage) and
    exported as a new listings.json — see the instructions panel in admin.html.
    There is NO server write-back on the static site: publishing = replace the
    file on the server and redeploy (see REPORT.md). */
 
-/* Admin gate is verified on the server (/api/admin pin-login). */
+/* Admin gate is verified on the server (/api/admin session, aal2). */
 var LS_KEY = "azad-admin-listings";
 var WA_NUM = "905424176557";
 
@@ -44,7 +44,7 @@ function adminApi(action, body){
   }).then(function(r){ return r.json().catch(function(){ return { ok:false }; })
     .then(function(j){ j._status = r.status; return j; }); });
 }
-/* ---------- auth (server-verified PIN, HttpOnly cookie) ---------- */
+/* ---------- auth (admin account + two-factor, server-verified) ---------- */
 var adminAuthed = false;
 function renderAuth(){
   $("login-view").style.display = adminAuthed ? "none" : "";
@@ -55,32 +55,18 @@ function renderAuth(){
   if (adminAuthed) loadData();
 }
 function checkAuth(){
-  adminApi("pin-status").then(function(j){
-    adminAuthed = !!(j && j.authenticated);
+  adminApi("session").then(function(j){
+    adminAuthed = !!(j && j.ok && j.authenticated);
     renderAuth();
   }).catch(function(){ adminAuthed = false; renderAuth(); });
 }
-$("login-form").addEventListener("submit", function(e){
-  e.preventDefault();
-  var pin = $("pin").value.trim();
-  adminApi("pin-login", { pin: pin }).then(function(j){
-    $("pin").value = "";
-    if (j && j.ok){
-      $("pin-error").textContent = "";
-      adminAuthed = true;
-      renderAuth();
-    } else {
-      $("pin-error").textContent = (j && j.error) || "Wrong PIN \u2014 please try again.";
-      $("pin").select();
-    }
-  }).catch(function(){
-    $("pin-error").textContent = "Network error. Please try again.";
-  });
-});
 $("logout-btn").addEventListener("click", function(){
-  adminApi("pin-logout", {}).catch(function(){}).then(function(){
-    window.location.reload();
-  });
+  fetch("/api/auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken() },
+    body: JSON.stringify({ action: "logout" }),
+    credentials: "same-origin"
+  }).catch(function(){}).then(function(){ window.location.href = "login.html"; });
 });
 
 /* ---------- data load / persist ---------- */
@@ -373,7 +359,7 @@ var SHAAN_CHAT = [
 {k:["reset"], a:"'Reset to published' throws away your unpublished changes and reloads the live list."},
 {k:["featured", "recommended", "home page", "homepage"], a:"'Today's Recommended Properties' on the home page is a fixed pick of 12 listings — ask Zenith AI to change which ones are featured."},
 {k:["price", "cbi", "badge", "400", "200"], a:"Price is in USD — leave it empty for 'Price on request'. $400,000 or more gets the gold Citizenship badge automatically; $200,000 or more gets the Residence badge."},
-{k:["pin", "password", "login", "log in"], a:"The PIN was shared with your team lead. If you don't have it, ask them — or message Zenith AI on WhatsApp and they will help."},
+{k:["pin", "password", "login", "log in"], a:"The old team PIN no longer works. Log in with the admin email and password, then enter the 6-digit code from the authenticator app."},
 {k:["search", "find", "filter"], a:"Use the search box to find a listing by name, district or Ref code, or filter the table by property type."},
 {k:["help", "human", "someone", "support", "talk"], a:"Of course — I will connect you with the team on WhatsApp.", handover:true},
 {k:["hello", "hi", "salam", "hey"], a:"Hello — I am Shaan, your helper for this panel. Ask me how to add or edit a listing, add a photo, or publish your changes."}
