@@ -280,11 +280,38 @@ async function authApiRequest(method, path, accessToken, body) {
       },
       body: body ? JSON.stringify(body) : undefined,
     });
-    return { ok: r.ok, status: r.status };
+    let data = null;
+    try { data = await r.json(); } catch (_) { /* empty body */ }
+    return { ok: r.ok, status: r.status, data };
   } catch (err) {
     console.error('auth api request failed', err.message);
-    return { ok: false, status: 0 };
+    return { ok: false, status: 0, data: null };
   }
+}
+
+// ---- MFA (TOTP) via Auth REST, carrying the user's own access token ----
+// Same stateless reason as above: supabase-js auth.mfa.* acts on the
+// session stored inside the client instance, which we do not have.
+async function mfaFactors(accessToken) {
+  const r = await authApiRequest('GET', '/user', accessToken);
+  if (!r.ok || !r.data) return [];
+  return Array.isArray(r.data.factors) ? r.data.factors : [];
+}
+function mfaEnroll(accessToken) {
+  return authApiRequest('POST', '/factors', accessToken, {
+    factor_type: 'totp', friendly_name: 'Authenticator app',
+    issuer: 'Azad Properties',
+  });
+}
+function mfaChallenge(accessToken, factorId) {
+  return authApiRequest('POST', `/factors/${factorId}/challenge`, accessToken, {});
+}
+function mfaVerify(accessToken, factorId, challengeId, code) {
+  return authApiRequest('POST', `/factors/${factorId}/verify`, accessToken,
+    { challenge_id: challengeId, code });
+}
+function mfaUnenroll(accessToken, factorId) {
+  return authApiRequest('DELETE', `/factors/${factorId}`, accessToken);
 }
 
 // Change the password for the owner of accessToken (recovery token for
@@ -316,4 +343,5 @@ module.exports = {
   sendJson, sendError, readJsonBody, clientIp,
   requireCsrf, requireSameOrigin, tokenAal, sessionCookies, clearCookies,
   currentUser, checkRateLimit, audit, updatePassword, revokeSession,
+  mfaFactors, mfaEnroll, mfaChallenge, mfaVerify, mfaUnenroll,
 };

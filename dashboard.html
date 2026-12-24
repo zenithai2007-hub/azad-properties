@@ -34,6 +34,27 @@
 <p id="password-msg" style="display:none" role="status"></p>
 <button class="btn" type="submit">Change password</button>
 </form>
+<div id="mfa-box" style="margin-top:24px">
+<h4 style="margin:0 0 8px">Two-factor authentication</h4>
+<p id="mfa-status">Checking…</p>
+<div id="mfa-setup" style="display:none">
+<p>Scan this code with your authenticator app (Google Authenticator or similar), then enter the 6-digit code it shows.</p>
+<p><img id="mfa-qr" alt="Two-factor setup QR code" width="180" height="180"></p>
+<p>Cannot scan? Enter this key in the app: <code id="mfa-secret"></code></p>
+<form class="form" id="mfa-verify-form" method="post">
+<div><label for="mfa-code">6-digit code</label>
+<input id="mfa-code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="6"></div>
+<p id="mfa-verify-msg" style="display:none" role="status"></p>
+<button class="btn" type="submit">Turn on two-factor</button>
+</form>
+</div>
+<form class="form" id="mfa-toggle-form" method="post" style="display:none">
+<div><label for="mfa-password">Current password</label>
+<input id="mfa-password" name="currentPassword" type="password" required autocomplete="current-password"></div>
+<p id="mfa-msg" style="display:none" role="status"></p>
+<button class="btn" type="submit" id="mfa-toggle-btn">Turn on</button>
+</form>
+</div>
 <details style="margin-top:24px"><summary style="cursor:pointer;font-weight:600">Delete account</summary>
 <p>Enter your current password and type DELETE to permanently delete your account and saved data.</p>
 <form class="form" id="delete-form" method="post">

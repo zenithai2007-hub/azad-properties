@@ -5,14 +5,34 @@
   if (!window.AzadAuth) return;
   function has(id) { return !!document.getElementById(id); }
 
+  function showMfaForm() {
+    var lf = document.getElementById('login-form');
+    var mf = document.getElementById('mfa-form');
+    if (lf) lf.style.display = 'none';
+    if (mf) mf.style.display = 'block';
+    var code = document.getElementById('li-code');
+    if (code) code.focus();
+  }
+
   if (has('login-form')) {
     AzadAuth.wireForm('login-form', 'login-msg', {
       path: '/api/auth',
       body: function (fd) { return { action: 'login', email: fd.get('email'), password: fd.get('password') }; }
-    }, function () { window.location.href = 'properties.html'; });
+    }, function (data) {
+      if (data && data.mfaRequired) { showMfaForm(); return; }
+      window.location.href = 'properties.html';
+    });
+    if (new URLSearchParams(location.search).get('mfa')) showMfaForm();
     if (new URLSearchParams(location.search).get('verified')) {
       AzadAuth.showMsg(document.getElementById('login-msg'), 'Email verified. Please log in.', true);
     }
+  }
+
+  if (has('mfa-form')) {
+    AzadAuth.wireForm('mfa-form', 'mfa-msg', {
+      path: '/api/auth',
+      body: function (fd) { return { action: 'mfa-verify', code: fd.get('code') }; }
+    }, function () { window.location.href = 'properties.html'; });
   }
 
   // Google login button: shown only when the server says the owner has
@@ -36,6 +56,7 @@
       AzadAuth.api('/api/auth', { action: 'google-session',
         accessToken: cAccess, refreshToken: cRefresh, expiresIn: cExpires })
         .then(function (d) {
+          if (d && d.ok && d.mfaRequired) { window.location.href = 'login.html?mfa=1'; return; }
           if (d && d.ok) { window.location.href = 'properties.html'; return; }
           AzadAuth.showMsg(document.getElementById('callback-msg'),
             (d && d.error) || 'Google login failed. Please go back and try again.', false);
@@ -108,6 +129,61 @@
       path: '/api/auth',
       body: function (fd) { return { action: 'delete-account', currentPassword: fd.get('currentPassword'), confirm: fd.get('confirm') }; }
     }, function () { window.location.href = 'index.html'; });
+    // Two-factor authentication (TOTP) settings
+    var mfaFactorId = '';
+    function mfaRefresh() {
+      AzadAuth.api('/api/auth', { action: 'mfa-status' }).then(function (d) {
+        var status = document.getElementById('mfa-status');
+        var form = document.getElementById('mfa-toggle-form');
+        var btn = document.getElementById('mfa-toggle-btn');
+        if (!d || !d.ok) { status.textContent = 'Could not check two-factor status.'; return; }
+        status.textContent = d.enabled
+          ? 'Two-factor authentication is ON. A 6-digit code is asked at login.'
+          : 'Two-factor authentication is OFF. Turn it on for extra account security.';
+        btn.textContent = d.enabled ? 'Turn off two-factor' : 'Turn on two-factor';
+        form.style.display = 'block';
+        form.dataset.enabled = d.enabled ? '1' : '';
+      }).catch(function () {});
+    }
+    if (has('mfa-box')) {
+      mfaRefresh();
+      document.getElementById('mfa-toggle-form').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var form = ev.target;
+        var msg = document.getElementById('mfa-msg');
+        var password = document.getElementById('mfa-password').value;
+        var action = form.dataset.enabled ? 'mfa-unenroll' : 'mfa-enroll';
+        AzadAuth.api('/api/auth', { action: action, currentPassword: password })
+          .then(function (d) {
+            if (!d || !d.ok) {
+              AzadAuth.showMsg(msg, (d && d.error) || 'Something went wrong.', false);
+              return;
+            }
+            document.getElementById('mfa-password').value = '';
+            if (action === 'mfa-unenroll') {
+              AzadAuth.showMsg(msg, d.message || 'Done.', true);
+              mfaRefresh();
+              return;
+            }
+            mfaFactorId = d.factorId || '';
+            document.getElementById('mfa-qr').src = d.qrCode || '';
+            document.getElementById('mfa-secret').textContent = d.secret || '';
+            document.getElementById('mfa-setup').style.display = 'block';
+            form.style.display = 'none';
+          }).catch(function () {
+            AzadAuth.showMsg(msg, 'Network error. Please try again.', false);
+          });
+      });
+      AzadAuth.wireForm('mfa-verify-form', 'mfa-verify-msg', {
+        path: '/api/auth',
+        body: function (fd) {
+          return { action: 'mfa-verify', code: fd.get('code'), factorId: mfaFactorId };
+        }
+      }, function () {
+        document.getElementById('mfa-setup').style.display = 'none';
+        mfaRefresh();
+      });
+    }
     document.getElementById('logout-btn').addEventListener('click', function () {
       AzadAuth.api('/api/auth', { action: 'logout' }).then(function () {
         window.location.href = 'index.html';

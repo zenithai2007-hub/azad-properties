@@ -21,6 +21,13 @@
 <p id="login-msg" style="display:none" role="status"></p>
 <button class="btn" type="submit">Log in</button>
 </form>
+<form class="form" id="mfa-form" method="post" style="display:none">
+<p>Enter the 6-digit code from your authenticator app.</p>
+<div><label for="li-code">6-digit code</label>
+<input id="li-code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="6"></div>
+<p id="mfa-msg" style="display:none" role="status"></p>
+<button class="btn" type="submit">Verify code</button>
+</form>
 <p id="google-login" style="display:none;margin-top:16px"><a class="btn" href="/api/auth?action=google">Continue with Google</a></p>
 <p style="margin-top:16px"><a href="forgot-password.html">Forgot your password?</a> ·
 New here? <a href="signup.html">Create an account</a></p>

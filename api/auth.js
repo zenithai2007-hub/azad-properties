@@ -148,7 +148,12 @@ module.exports = async (req, res) => {
           'Please verify your email first. Check your inbox for the verification link.');
       }
       await srv.audit(data.user.id, 'login', {}, ip);
-      return srv.sendJson(res, 200, { ok: true },
+      // Verified TOTP factor on the account: session is aal1 until the
+      // 6-digit code is verified (mfa-verify upgrades cookies to aal2).
+      const factors = await srv.mfaFactors(data.session.access_token);
+      const mfaRequired = factors.some(
+        (f) => f.factor_type === 'totp' && f.status === 'verified');
+      return srv.sendJson(res, 200, { ok: true, mfaRequired },
         { 'Set-Cookie': srv.sessionCookies(data.session) });
     }
 
@@ -177,10 +182,14 @@ module.exports = async (req, res) => {
       }
       const expiresIn = Math.min(3600, Math.max(60, Number(body.expiresIn) || 3600));
       await srv.audit(data.user.id, 'login_google', {}, ip);
-      return srv.sendJson(res, 200, { ok: true }, { 'Set-Cookie': srv.sessionCookies({
-        access_token: accessToken, refresh_token: refreshToken,
-        expires_at: Math.floor(Date.now() / 1000) + expiresIn,
-      }) });
+      const gFactors = await srv.mfaFactors(accessToken);
+      const gMfaRequired = gFactors.some(
+        (f) => f.factor_type === 'totp' && f.status === 'verified');
+      return srv.sendJson(res, 200, { ok: true, mfaRequired: gMfaRequired },
+        { 'Set-Cookie': srv.sessionCookies({
+          access_token: accessToken, refresh_token: refreshToken,
+          expires_at: Math.floor(Date.now() / 1000) + expiresIn,
+        }) });
     }
 
     // ------------------------------------------------------------- forgot
@@ -276,6 +285,107 @@ module.exports = async (req, res) => {
       await srv.revokeSession(token, 'others');
       await srv.audit(cur.user.id, 'password_changed', {}, ip);
       return srv.sendJson(res, 200, { ok: true, message: 'Password updated.' });
+    }
+
+    // -------------------------------------------------------------- MFA
+    // TOTP enrollment / step-up / disable. Enrollment and disable need
+    // the current password again; verify is rate limited per user.
+    if (action === 'mfa-status') {
+      const token = effectiveAccessToken(cur, cookies);
+      const factors = await srv.mfaFactors(token);
+      const verified = factors.find(
+        (f) => f.factor_type === 'totp' && f.status === 'verified');
+      return srv.sendJson(res, 200, { ok: true, enabled: !!verified,
+        aal: cur.aal || 'aal1' },
+        cur.setCookies ? { 'Set-Cookie': cur.setCookies } : undefined);
+    }
+
+    if (action === 'mfa-enroll') {
+      if (!(await verifyCurrentPassword(cur, body, ip))) {
+        return srv.sendError(res, 401, 'Please enter your current password correctly.');
+      }
+      const token = effectiveAccessToken(cur, cookies);
+      const factors = await srv.mfaFactors(token);
+      if (factors.some((f) => f.factor_type === 'totp' && f.status === 'verified')) {
+        return srv.sendError(res, 400, 'Two-factor authentication is already on.');
+      }
+      // Clear any half-finished enrollment so the friendly name is free.
+      for (const f of factors) {
+        if (f.factor_type === 'totp' && f.status !== 'verified') {
+          await srv.mfaUnenroll(token, f.id);
+        }
+      }
+      const r = await srv.mfaEnroll(token);
+      if (!r.ok || !r.data || !r.data.totp) {
+        return srv.sendError(res, 400, 'Could not start two-factor setup. Please try again.');
+      }
+      await srv.audit(cur.user.id, 'mfa_enroll_started', {}, ip);
+      return srv.sendJson(res, 200, { ok: true, factorId: r.data.id,
+        qrCode: r.data.totp.qr_code, secret: r.data.totp.secret });
+    }
+
+    if (action === 'mfa-verify') {
+      const code = typeof body.code === 'string' ? body.code.trim() : '';
+      if (!/^\d{6}$/.test(code)) {
+        return srv.sendError(res, 400, 'Please enter the 6-digit code from your authenticator app.');
+      }
+      const limit = await srv.checkRateLimit(`mfa:user:${cur.user.id}`, 5, 15 * 60 * 1000);
+      if (!limit.allowed) {
+        await srv.audit(cur.user.id, 'mfa_rate_limited', {}, ip);
+        return srv.sendError(res, 429, 'Too many attempts. Please wait and try again.');
+      }
+      const token = effectiveAccessToken(cur, cookies);
+      const factors = await srv.mfaFactors(token);
+      const wanted = typeof body.factorId === 'string' ? body.factorId : '';
+      const factor = factors.find((f) => f.factor_type === 'totp' &&
+        (wanted ? f.id === wanted : true) &&
+        (wanted || f.status === 'verified' ||
+          !factors.some((x) => x.factor_type === 'totp' && x.status === 'verified')));
+      if (!factor) {
+        return srv.sendError(res, 400, 'Two-factor authentication is not set up on this account.');
+      }
+      const ch = await srv.mfaChallenge(token, factor.id);
+      if (!ch.ok || !ch.data || !ch.data.id) {
+        return srv.sendError(res, 400, 'Could not verify the code. Please try again.');
+      }
+      const vr = await srv.mfaVerify(token, factor.id, ch.data.id, code);
+      if (!vr.ok || !vr.data || !vr.data.access_token) {
+        await srv.audit(cur.user.id, 'mfa_verify_failed', {}, ip);
+        return srv.sendError(res, 401, 'That code is not correct. Please try again.');
+      }
+      const session = {
+        access_token: vr.data.access_token,
+        refresh_token: vr.data.refresh_token,
+        expires_at: vr.data.expires_at ||
+          Math.floor(Date.now() / 1000) + (Number(vr.data.expires_in) || 3600),
+      };
+      await srv.audit(cur.user.id,
+        factor.status === 'verified' ? 'mfa_verified' : 'mfa_enrolled', {}, ip);
+      return srv.sendJson(res, 200, { ok: true,
+        message: 'Two-factor authentication verified.' },
+        { 'Set-Cookie': srv.sessionCookies(session) });
+    }
+
+    if (action === 'mfa-unenroll') {
+      if (!(await verifyCurrentPassword(cur, body, ip))) {
+        return srv.sendError(res, 401, 'Please enter your current password correctly.');
+      }
+      const token = effectiveAccessToken(cur, cookies);
+      const factors = await srv.mfaFactors(token);
+      const verified = factors.find(
+        (f) => f.factor_type === 'totp' && f.status === 'verified');
+      if (!verified) {
+        return srv.sendError(res, 400, 'Two-factor authentication is not on.');
+      }
+      if (cur.aal !== 'aal2') {
+        return srv.sendError(res, 403,
+          'Please log in again and enter your 6-digit code first, then turn it off.');
+      }
+      const r = await srv.mfaUnenroll(token, verified.id);
+      if (!r.ok) return srv.sendError(res, 400, 'Could not turn it off. Please try again.');
+      await srv.audit(cur.user.id, 'mfa_unenrolled', {}, ip);
+      return srv.sendJson(res, 200, { ok: true,
+        message: 'Two-factor authentication is off.' });
     }
 
     if (action === 'delete-account') {
