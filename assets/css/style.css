@@ -424,3 +424,11 @@ a.card-name:hover{text-decoration:underline}
 .map-wrap h3{margin:0 0 12px}
 #prop-map{height:320px;border-radius:var(--radius);z-index:1}
 .map-wrap .muted{margin-top:10px}
+
+/* contact icons (Mishal Mam request, 24 Dec 2026) */
+.util .u-link{display:inline-flex;align-items:center;gap:6px}
+.c-ico{flex:none;display:inline-block;vertical-align:-3px}
+.contact-ico{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#111;color:#fff;margin-bottom:12px}
+.contact-ico .c-ico{width:24px;height:24px}
+.contact-ico.wa{background:#25D366}
+.contact-ico.wa .c-ico{fill:#fff}
