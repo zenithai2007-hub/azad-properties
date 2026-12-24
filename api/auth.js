@@ -320,8 +320,14 @@ module.exports = async (req, res) => {
         return srv.sendError(res, 400, 'Could not start two-factor setup. Please try again.');
       }
       await srv.audit(cur.user.id, 'mfa_enroll_started', {}, ip);
+      // Auth REST returns qr_code as raw SVG markup; the client libraries
+      // wrap it in a data URL, so do the same here or <img> cannot load it.
+      const rawQr = typeof r.data.totp.qr_code === 'string' ? r.data.totp.qr_code : '';
+      const qrCode = rawQr.startsWith('data:')
+        ? rawQr
+        : 'data:image/svg+xml;utf-8,' + encodeURIComponent(rawQr);
       return srv.sendJson(res, 200, { ok: true, factorId: r.data.id,
-        qrCode: r.data.totp.qr_code, secret: r.data.totp.secret });
+        qrCode, secret: r.data.totp.secret });
     }
 
     if (action === 'mfa-verify') {

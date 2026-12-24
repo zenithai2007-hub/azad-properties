@@ -166,7 +166,11 @@
               return;
             }
             mfaFactorId = d.factorId || '';
-            document.getElementById('mfa-qr').src = d.qrCode || '';
+            var qr = d.qrCode || '';
+            if (qr && qr.indexOf('data:') !== 0) {
+              qr = 'data:image/svg+xml;utf-8,' + encodeURIComponent(qr);
+            }
+            document.getElementById('mfa-qr').src = qr;
             document.getElementById('mfa-secret').textContent = d.secret || '';
             document.getElementById('mfa-setup').style.display = 'block';
             form.style.display = 'none';
