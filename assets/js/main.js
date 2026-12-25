@@ -58,7 +58,7 @@ function cardHtml(l, gold){
   return '<article class="card">' +
     '<div class="card-img' + (gold ? ' gold' : '') + '">' +
       '<a class="card-img-link" href="' + det + '">' +
-      (safeUrl(l.img,true) ? '<img src="' + esc(safeUrl(l.img,true)) + '" alt="' + esc(l.name) + '" loading="lazy">' : '') +
+      (safeUrl(l.img,true) ? '<img src="' + esc(safeUrl(l.img,true)) + '" alt="' + esc(l.name) + '" loading="lazy" decoding="async">' : '') +
       '<span class="card-cat">' + esc(l.type) + '</span>' + badgeHtml(l) + SKY +
       '<span class="card-loc">' + esc(l.district) + ', ' + esc(l.city) + '</span></a>' +
       '<button class="fav-btn' + (isFav(l.ref) ? ' on' : '') + '" data-fav="' + esc(l.ref) + '" aria-label="Save to favourites" title="Save to favourites">♥</button></div>' +
@@ -77,6 +77,7 @@ function cardHtml(l, gold){
       '</div></article>';
 }
 function renderInto(el, list){
+  el.removeAttribute("aria-busy");
   if (!el) return;
   if (!list.length){ el.innerHTML = '<div class="empty">No properties match these filters. Try widening the price range or clearing a filter — or ask us on WhatsApp and we will find a match.</div>'; return; }
   el.innerHTML = list.map(function(l,i){ return cardHtml(l, i % 5 === 2); }).join("");
@@ -343,7 +344,7 @@ function showPreviewBanner(){
 function loadListings(){
   ["featured-grid","recent-grid","all-grid"].forEach(function(id){
     var el = document.getElementById(id);
-    if (el) el.innerHTML = '<p class="muted" style="grid-column:1/-1">Loading properties&hellip;</p>';
+    if (el){ el.setAttribute("aria-busy","true"); el.innerHTML = '<div class="skeleton-card" aria-hidden="true"></div>'.repeat(6) + '<span class="sr-only">Loading properties</span>'; }
   });
   var done = function(list, failed){
     LISTINGS = list || []; LISTINGS_LOADED = true; LISTINGS_FAILED = !!failed;
@@ -548,7 +549,7 @@ function renderTeam(){
   teamWrap.innerHTML = TEAM.map(function(m, i){
     var ini = m.n.split(" ").map(function(w){ return w.charAt(0); }).slice(0,2).join("");
     var role = roles ? roles[i] : m.r;
-    var av = m.photo ? '<img class="avatar-img" src="' + esc(m.photo) + '" alt="' + esc(m.n) + '">' : '<div class="avatar">' + esc(ini) + '</div>';
+    var av = m.photo ? '<img class="avatar-img" loading="lazy" decoding="async" src="' + esc(m.photo) + '" alt="' + esc(m.n) + '">' : '<div class="avatar">' + esc(ini) + '</div>';
     return '<div class="member">' + av + '<div><h3>' + esc(m.n) + '</h3><div class="role">' + esc(role) + '</div><p>' + esc(m.d) + '</p>' +
       (m.wa ? '<a class="wa" target="_blank" rel="noopener" href="' + waLink("Hello " + m.n + ", I would like to speak with you about a property in Türkiye.") + '">Message on WhatsApp →</a>' : '') +
       '</div></div>';
@@ -563,7 +564,7 @@ if (ecoWrap && typeof ECOSYSTEM !== "undefined"){
     var dom = /^www\.[a-z0-9.-]+\.[a-z]{2,}$/i.test(e.d)
       ? '<a href="https://' + esc(e.d) + '" target="_blank" rel="noopener">' + esc(e.d) + '</a>'
       : esc(e.d);
-    var logo = e.logo ? '<img class="eco-logo" src="' + esc(e.logo) + '" alt="' + esc(e.n) + ' logo">' : '';
+    var logo = e.logo ? '<img class="eco-logo" loading="lazy" decoding="async" src="' + esc(e.logo) + '" alt="' + esc(e.n) + ' logo">' : '';
     return '<div class="eco" style="--accent:' + e.c + '">' + logo + '<h3>' + esc(e.n) + '</h3><div class="eco-domain">' + dom + '</div><p>' + esc(e.s) + '</p></div>';
   }).join("");
 }

@@ -432,3 +432,10 @@ a.card-name:hover{text-decoration:underline}
 .contact-ico .c-ico{width:24px;height:24px}
 .contact-ico.wa{background:#25D366}
 .contact-ico.wa .c-ico{fill:#fff}
+
+/* checklist 2026-12-25: skeleton loaders + webp logo wrapper */
+picture{display:contents}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skeleton-card{aspect-ratio:3/4;border-radius:var(--radius);background:linear-gradient(100deg,#ececec 40%,#f7f7f7 50%,#ececec 60%);background-size:200% 100%;animation:skeleton-shimmer 1.2s infinite}
+@keyframes skeleton-shimmer{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skeleton-card{animation:none}}

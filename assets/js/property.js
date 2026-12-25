@@ -129,11 +129,11 @@
     var gallery = "";
     if (galList.length){
       var thumbs = galList.map(function(src, i){
-        return '<img class="gal-thumb' + (i === 0 ? ' on' : '') + '" data-i="' + i + '" src="' + window.AZAD.esc(src) + '" alt="' + window.AZAD.esc(l.name) + ' photo ' + (i + 1) + '">';
+        return '<img class="gal-thumb' + (i === 0 ? ' on' : '') + '" loading="lazy" decoding="async" data-i="' + i + '" src="' + window.AZAD.esc(src) + '" alt="' + window.AZAD.esc(l.name) + ' photo ' + (i + 1) + '">';
       }).join("");
       gallery =
         '<div class="detail-img">' +
-          '<img id="gal-main" src="' + window.AZAD.esc(galList[0]) + '" alt="' + window.AZAD.esc(l.name) + '">' +
+          '<img id="gal-main" fetchpriority="high" decoding="async" src="' + window.AZAD.esc(galList[0]) + '" alt="' + window.AZAD.esc(l.name) + '">' +
           '<span class="card-cat">' + window.AZAD.esc(l.type) + '</span>' + badge(l) +
           (galList.length > 1
             ? '<button class="gal-arrow prev" type="button" aria-label="Previous photo" data-gal-step="-1">‹</button>' +
